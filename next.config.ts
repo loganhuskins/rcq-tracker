@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
   // Empty serves from the root. `BASE_PATH=/name` builds for a sub-path. It is inlined at build
   // time, so a different path needs a new build.
   basePath: loaded.config.basePath,
+  // A `page.fixture.tsx` is a route only in a build with `E2E_FIXTURE=1` (the e2e server's); any
+  // other build ignores the file, so the sample RCQs never reach the production export.
+  pageExtensions: ["tsx", "ts", ...(loaded.config.fixtureRoute ? ["fixture.tsx"] : [])],
 };
 
 export default nextConfig;

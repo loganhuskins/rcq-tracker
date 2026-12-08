@@ -20,8 +20,15 @@ const configSchema = (defaults: PortDefaults) =>
       PORT: portSchema(defaults.port),
       E2E_PORT: portSchema(defaults.e2ePort),
       BASE_PATH: basePathSchema,
+      // Build-time: "1" adds the test-only fixture route; the e2e server sets it for its build.
+      E2E_FIXTURE: z.enum(["", "1"]).default(""),
     })
-    .transform((env) => ({ port: env.PORT, e2ePort: env.E2E_PORT, basePath: env.BASE_PATH }));
+    .transform((env) => ({
+      port: env.PORT,
+      e2ePort: env.E2E_PORT,
+      basePath: env.BASE_PATH,
+      fixtureRoute: env.E2E_FIXTURE === "1",
+    }));
 
 /** The validated settings, derived from the schema so the two cannot drift. */
 type Config = z.output<ReturnType<typeof configSchema>>;
@@ -30,7 +37,7 @@ type ParseEnvResult = { ok: true; config: Config } | { ok: false; errors: string
 
 /**
  * Parse an env object into a typed config. Pure: pass `process.env` at the edge. Only the dev
- * and e2e ports and `BASE_PATH` (a build-time variable) are read. An empty port counts as
+ * and e2e ports, `BASE_PATH` and `E2E_FIXTURE` (build-time variables) are read. An empty port counts as
  * invalid, not unset; an empty `BASE_PATH` is the root. `portDefaults` replaces 3000/3100 when the ports are unset (see
  * `src/lib/checkout-ports.ts`).
  */

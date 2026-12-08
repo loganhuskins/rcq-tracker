@@ -48,16 +48,16 @@ test("the theme's light tokens and fonts are applied", async ({ page }) => {
       context.fillRect(0, 0, 1, 1);
       return [...context.getImageData(0, 0, 1, 1).data];
     };
+    // A national section's Card: the RCQ card's header band runs to its edges, so it has no padding.
+    const card = document.querySelector("[data-testid=national-column] [data-slot=card]");
     return {
       background: pixel(root.getPropertyValue("--background")),
       expectedBackground: pixel("oklch(0.9559 0.0146 102.4588)"),
       primary: pixel(root.getPropertyValue("--primary")),
       expectedPrimary: pixel("oklch(0.6268 0.2325 303.9004)"),
       radius: root.getPropertyValue("--radius").trim(),
-      cardShadow: getComputedStyle(document.querySelector("[data-slot=card]") ?? document.body)
-        .boxShadow,
-      cardPadding: getComputedStyle(document.querySelector("[data-slot=card]") ?? document.body)
-        .paddingTop,
+      cardShadow: getComputedStyle(card ?? document.body).boxShadow,
+      cardPadding: getComputedStyle(card ?? document.body).paddingTop,
       hasDark: [...document.styleSheets].some((sheet) =>
         [...sheet.cssRules].some(
           (rule) =>

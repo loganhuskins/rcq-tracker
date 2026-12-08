@@ -1,4 +1,10 @@
-/** Calendar and clock maths in IANA zones, through the platform `Intl` APIs only. */
+/**
+ * Calendar and clock maths in IANA zones, through the platform `Intl` APIs only. The browser
+ * imports this module, so it must stay free of Zod and the schedule schema.
+ */
+
+/** The timezone an RCQ uses unless its entry names another, and the one Rounds and National events are dated in. */
+export const defaultTimeZone = "America/Chicago";
 
 type ClockParts = {
   readonly year: number;
@@ -63,6 +69,19 @@ export function instantAt(date: string, time: string, timeZone: string): Date {
     .map((offset) => wallAsUtc - offset)
     .filter((instant) => wallAsUtc - instant === offsetAt(instant));
   return new Date(valid.length === 0 ? wallAsUtc - before : Math.min(...valid));
+}
+
+/**
+ * A local date and time with the zone's UTC offset, as a `<time dateTime>` value:
+ * `2026-12-13T13:00-06:00`. It names the same instant as `instantAt`.
+ */
+export function localDateTime(date: string, time: string, timeZone: string): string {
+  const offsetMinutes = Math.round(
+    (Date.parse(`${date}T${time}:00Z`) - instantAt(date, time, timeZone).getTime()) / 60_000,
+  );
+  const sign = offsetMinutes < 0 ? "-" : "+";
+  const size = Math.abs(offsetMinutes);
+  return `${date}T${time}${sign}${pad(Math.floor(size / 60))}:${pad(size % 60)}`;
 }
 
 /** The zone's short name (CST, CDT, PST) at a local date and time; derived, never stored. */

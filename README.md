@@ -41,21 +41,22 @@ Feature work happens in one git worktree per issue, so the Integration checkout 
 
 ## Scripts
 
-| Script                                               | Does                                                                        |
-| ---------------------------------------------------- | --------------------------------------------------------------------------- |
-| `pnpm dev`                                           | Run the App for development                                                 |
-| `pnpm build`                                         | Prerender every page into the static export in `out/`                       |
-| `pnpm preview`                                       | Serve `out/` with a small static file server, the way a host would          |
-| `pnpm check`                                         | Format check, lint, glossary check, typecheck and unit tests, while working |
-| `pnpm check:full`                                    | `check`, then the e2e tests, the build and Fallow, before a pull request    |
-| `pnpm format`, `pnpm lint:fix`                       | Rewrite files (the checks never do)                                         |
-| `pnpm test`, `pnpm test:unit`, `pnpm test:e2e`       | Tests (see below)                                                           |
-| `pnpm fallow`, `pnpm lint:glossary`, `pnpm ast-grep` | Code analysis (`docs/development/analysis.md`)                              |
-| `pnpm init:project <name>`                           | The setup command; a repeat with the same choices changes nothing           |
+| Script                                               | Does                                                                                     |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm dev`                                           | Run the App for development                                                              |
+| `pnpm build`                                         | Prerender every page into the static export in `out/`                                    |
+| `pnpm preview`                                       | Serve `out/` with a small static file server, the way a host would                       |
+| `pnpm check`                                         | Format check, lint, glossary check, typecheck and unit tests, while working              |
+| `pnpm check:full`                                    | `check`, then the e2e tests, the build, `check:export` and Fallow, before a pull request |
+| `pnpm check:export`                                  | Fail if `out/` holds the test-only fixture route, a sample RCQ, or Zod in browser code   |
+| `pnpm format`, `pnpm lint:fix`                       | Rewrite files (the checks never do)                                                      |
+| `pnpm test`, `pnpm test:unit`, `pnpm test:e2e`       | Tests (see below)                                                                        |
+| `pnpm fallow`, `pnpm lint:glossary`, `pnpm ast-grep` | Code analysis (`docs/development/analysis.md`)                                           |
+| `pnpm init:project <name>`                           | The setup command; a repeat with the same choices changes nothing                        |
 
 ## Configuration
 
-Environment variables are parsed once by `src/lib/env.ts` with Zod; `.env.example` documents each one. They are `PORT` and `E2E_PORT` for local servers, and `BASE_PATH` for the build (empty is the root of a domain). The export reads no environment at run time. Scripts load an optional `.env.local`.
+Environment variables are parsed once by `src/lib/env.ts` with Zod; `.env.example` documents each one. They are `PORT` and `E2E_PORT` for local servers, and `BASE_PATH` for the build (empty is the root of a domain), and `E2E_FIXTURE`, which only the e2e server sets so its build includes the test-only `/fixture/` routes. The export reads no environment at run time. Scripts load an optional `.env.local`.
 
 ## Tests
 

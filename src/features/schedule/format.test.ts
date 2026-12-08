@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateRange, formatTime } from "./format";
+import { formatCount, formatDate, formatDateRange, formatTime } from "./format";
 
 describe("formatDate", () => {
   it("shows weekday, month, day and year", () => {
@@ -35,5 +35,14 @@ describe("formatDateRange", () => {
 
   it("shows a single day once", () => {
     expect(formatDateRange("2027-01-09", "2027-01-09")).toBe("Jan 9, 2027");
+  });
+});
+
+describe("formatCount", () => {
+  it("pluralises the noun for any count but one", () => {
+    expect(formatCount(4, "RC")).toBe("4 RCs");
+    expect(formatCount(1, "RC")).toBe("1 RC");
+    expect(formatCount(1, "event")).toBe("1 event");
+    expect(formatCount(6, "event")).toBe("6 events");
   });
 });

@@ -181,6 +181,7 @@ describe("Upcoming RCQs and Past events", () => {
         "sample-later-1",
         "sample-later-2",
         "sample-later-3",
+        "sample-later-4",
       ]);
       expect(ids(page.rcqs.past)).toEqual(["sample-early-1", "sample-early-2", "sample-early-3"]);
     }
@@ -268,11 +269,12 @@ describe("National events", () => {
 });
 
 describe("the sample fixture", () => {
-  it("is imported by no production module", () => {
+  it("is imported only by tests and the e2e-only fixture route", () => {
     const root = "src";
-    const offenders = readdirSync(root, { recursive: true, encoding: "utf8" })
-      .filter((file) => /\.tsx?$/.test(file) && !/\.(test|fixture)\.tsx?$/.test(file))
+    const importers = readdirSync(root, { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
       .filter((file) => readFileSync(join(root, file), "utf8").includes("sample-rcqs.fixture"));
-    expect(offenders).toEqual([]);
+    // The route is built only with E2E_FIXTURE=1 (see `pageExtensions` in next.config.ts).
+    expect(importers).toEqual([join("app", "fixture", "page.fixture.tsx")]);
   });
 });
