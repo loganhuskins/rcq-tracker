@@ -44,7 +44,7 @@ export function localDateOf(instant: Date, timeZone: string): string {
 }
 
 /** The instant a zone's wall clock reads `date` `time`. */
-function instantAt(date: string, time: string, timeZone: string): Date {
+export function instantAt(date: string, time: string, timeZone: string): Date {
   const wallAsUtc = Date.parse(`${date}T${time}:00Z`);
   const offsetAt = (guess: number): number => {
     const { year, month, day, hour, minute, second } = partsOf(new Date(guess), timeZone);
