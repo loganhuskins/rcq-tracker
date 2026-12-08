@@ -25,7 +25,16 @@ const timeZone = z.string().refine((value) => {
 }, "must be a canonical IANA timezone like America/Chicago");
 
 const text = z.string().trim().min(1, "must not be empty");
-const webLink = z.url({ protocol: /^https?$/ });
+/** An id becomes part of a calendar UID, so it is a slug: lowercase words joined by single hyphens. */
+const entryId = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be a lowercase slug like mana-refuge-2026-12-19");
+/** Printable ASCII only: a link goes into a calendar file as written, so it must be percent-encoded already. */
+const webLink = z
+  .string()
+  // Checked before the URL parse, which silently drops tabs and newlines from what it returns.
+  .regex(/^[\x21-\x7e]+$/, "must be percent-encoded: no spaces or non-ASCII characters")
+  .pipe(z.url({ protocol: /^https?$/ }));
 const fee = z
   .number()
   .nonnegative()
@@ -33,7 +42,7 @@ const fee = z
 
 const roundSchema = z
   .strictObject({
-    id: text,
+    id: entryId,
     label: text,
     startDate: isoDate,
     endDate: isoDate,
@@ -52,7 +61,7 @@ const roundSchema = z
 
 const rcqSchema = z
   .strictObject({
-    id: text,
+    id: entryId,
     round: text,
     date: isoDate,
     startTime: clockTime,
@@ -81,7 +90,7 @@ const rcqSchema = z
 /** An RC or a Spotlight. A Spotlight's name is its `subtitle`. */
 const nationalEventSchema = z
   .strictObject({
-    id: text,
+    id: entryId,
     title: text,
     subtitle: text.optional(),
     venue: text.optional(),

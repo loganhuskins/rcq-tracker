@@ -75,10 +75,13 @@ function eventLines(entry: CalendarEntry, stamp: Date): string[] {
   switch (entry.kind) {
     case "timed": {
       const start = instantAt(entry.date, entry.startTime, entry.timeZone);
-      const end =
+      const defaultEnd = new Date(start.getTime() + defaultDurationMs);
+      const namedEnd =
         entry.endTime === undefined
-          ? new Date(start.getTime() + defaultDurationMs)
+          ? undefined
           : instantAt(entry.date, entry.endTime, entry.timeZone);
+      // A daylight-saving change can put a later clock time at an earlier instant.
+      const end = namedEnd !== undefined && namedEnd > start ? namedEnd : defaultEnd;
       lines.push(`DTSTART:${utcStamp(start)}`, `DTEND:${utcStamp(end)}`);
       break;
     }

@@ -1,5 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { localDateOf, timeZoneAbbreviation } from "./local-time";
+import { instantAt, localDateOf, timeZoneAbbreviation } from "./local-time";
+
+function at(date: string, time: string, zone: string): string {
+  return instantAt(date, time, zone).toISOString();
+}
+
+describe("instantAt", () => {
+  it("reads an ordinary wall time in the zone", () => {
+    expect(at("2026-12-13", "13:00", "America/Chicago")).toBe("2026-12-13T19:00:00.000Z");
+    expect(at("2027-07-17", "13:00", "America/Chicago")).toBe("2027-07-17T18:00:00.000Z");
+  });
+
+  it("moves a nonexistent time (spring forward) forwards by the gap", () => {
+    // 02:30 does not exist on 2027-03-14 in Chicago; it becomes 03:30 CDT.
+    expect(at("2027-03-14", "02:30", "America/Chicago")).toBe("2027-03-14T08:30:00.000Z");
+    // Adelaide springs forward on 2026-10-04 at 02:00 ACST to 03:00 ACDT.
+    expect(at("2026-10-04", "02:30", "Australia/Adelaide")).toBe("2026-10-03T17:00:00.000Z");
+  });
+
+  it("takes the earlier occurrence of an ambiguous time (fall back)", () => {
+    expect(at("2026-11-01", "01:30", "America/Chicago")).toBe("2026-11-01T06:30:00.000Z");
+    // Adelaide falls back on 2027-04-04 at 03:00 ACDT to 02:00 ACST: 02:30 happens twice.
+    expect(at("2027-04-04", "02:30", "Australia/Adelaide")).toBe("2027-04-03T16:00:00.000Z");
+  });
+});
 
 describe("the test machine's own zone", () => {
   it("is not a US zone, so no schedule test can pass by relying on it", () => {

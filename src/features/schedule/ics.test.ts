@@ -95,7 +95,7 @@ describe("timed entries", () => {
   });
 
   it("follow the March and November daylight-saving changes", () => {
-    // 2027-03-14 and 2027-11-07 are the change days; 13:00 is after the switch on both.
+    // 2027-03-14 and 2027-11-07 are the change days; the 10:00 start is after the switch on both.
     expect(valueOf(single(rcqEntry(rcq({ date: "2027-03-13" }))), "DTSTART")).toBe(
       "20270313T160000Z",
     );
@@ -108,6 +108,24 @@ describe("timed entries", () => {
     expect(valueOf(single(rcqEntry(rcq({ date: "2027-11-07" }))), "DTSTART")).toBe(
       "20271107T160000Z",
     );
+  });
+
+  it("last 8 hours when the end time, read in the zone, is not after the start", () => {
+    // On 2027-03-14 in Chicago 02:45 does not exist and reads as 03:45 CDT (08:45Z), while the
+    // end 03:15 CDT (08:15Z) is earlier, although 03:15 is after 02:45 on the clock.
+    const entry = single(
+      rcqEntry(rcq({ date: "2027-03-14", startTime: "02:45", endTime: "03:15" })),
+    );
+    expect(valueOf(entry, "DTSTART")).toBe("20270314T084500Z");
+    expect(valueOf(entry, "DTEND")).toBe("20270314T164500Z");
+  });
+
+  it("keep a short entry across the spring-forward change when the end is still after the start", () => {
+    const entry = single(
+      rcqEntry(rcq({ date: "2027-03-14", startTime: "01:45", endTime: "02:15" })),
+    );
+    expect(valueOf(entry, "DTSTART")).toBe("20270314T074500Z");
+    expect(valueOf(entry, "DTEND")).toBe("20270314T081500Z");
   });
 
   it("use the RCQ's own timezone", () => {
@@ -208,6 +226,28 @@ describe("text rules", () => {
     expect(text).not.toContain("�");
     const summary = valueOf(parse(text).events[0] ?? [], "SUMMARY");
     expect(summary).toBe(`RCQ – ${venue} (Modern)`);
+  });
+
+  it("never splits a surrogate pair, wherever the fold falls", () => {
+    // Shift an emoji run across every position of the first fold.
+    for (let padding = 0; padding < 6; padding += 1) {
+      const venue = `${"a".repeat(padding)}${"🙂".repeat(40)}`;
+      const text = buildCalendar([rcqEntry(rcq({ venue }))], stamp);
+      for (const line of text.split("\r\n")) expect(line.isWellFormed()).toBe(true);
+      const bytes = [...new TextEncoder().encode(text)];
+      const replacement = bytes.findIndex(
+        (byte, index) => byte === 0xef && bytes[index + 1] === 0xbf && bytes[index + 2] === 0xbd,
+      );
+      expect(replacement).toBe(-1);
+      expect(valueOf(parse(text).events[0] ?? [], "SUMMARY")).toBe(`RCQ – ${venue} (Modern)`);
+    }
+  });
+
+  it("turns every kind of line break into one escaped newline per break", () => {
+    const entry = single(rcqEntry(rcq({ venue: "a\rb\r\nc\n\nd" })));
+    expect(valueOf(entry, "SUMMARY")).toBe("RCQ – a\\nb\\nc\\n\\nd (Modern)");
+    const text = buildCalendar([rcqEntry(rcq({ venue: "a\rb\r\nc\n\nd" }))], stamp);
+    for (const line of text.split("\r\n")) expect(line).not.toMatch(/[\r\n]/);
   });
 });
 

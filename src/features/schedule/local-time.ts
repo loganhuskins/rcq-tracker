@@ -43,15 +43,26 @@ export function localDateOf(instant: Date, timeZone: string): string {
   return `${String(year).padStart(4, "0")}-${pad(month)}-${pad(day)}`;
 }
 
-/** The instant a zone's wall clock reads `date` `time`. */
+/**
+ * The instant a zone's wall clock reads `date` `time`, the same way in every zone:
+ * - a time that does not exist (the clock springs forward over it) is read with the offset in
+ *   force before the change, so it lands the length of the gap later (02:30 becomes 03:30);
+ * - a time that happens twice (the clock falls back) is the earlier of the two.
+ */
 export function instantAt(date: string, time: string, timeZone: string): Date {
   const wallAsUtc = Date.parse(`${date}T${time}:00Z`);
-  const offsetAt = (guess: number): number => {
-    const { year, month, day, hour, minute, second } = partsOf(new Date(guess), timeZone);
-    return Date.UTC(year, month - 1, day, hour, minute, second) - guess;
+  const offsetAt = (instant: number): number => {
+    const { year, month, day, hour, minute, second } = partsOf(new Date(instant), timeZone);
+    return Date.UTC(year, month - 1, day, hour, minute, second) - instant;
   };
-  const first = wallAsUtc - offsetAt(wallAsUtc);
-  return new Date(wallAsUtc - offsetAt(first));
+  const dayMs = 24 * 60 * 60 * 1000;
+  const before = offsetAt(wallAsUtc - dayMs);
+  const after = offsetAt(wallAsUtc + dayMs);
+  // An offset is right when the zone really reads that wall time at the instant it implies.
+  const valid = [before, after]
+    .map((offset) => wallAsUtc - offset)
+    .filter((instant) => wallAsUtc - instant === offsetAt(instant));
+  return new Date(valid.length === 0 ? wallAsUtc - before : Math.min(...valid));
 }
 
 /** The zone's short name (CST, CDT, PST) at a local date and time; derived, never stored. */

@@ -187,6 +187,43 @@ describe("references between entries", () => {
   });
 });
 
+describe("ids and links that end up in calendar files", () => {
+  const badIds = ["has,comma", "has space", "Upper", "line\nbreak", "-lead", "trail-", "a--b", ""];
+
+  it.each(badIds)("rejects the id %j on every kind of entry", (id) => {
+    const spotlight = {
+      id: "s",
+      title: "Seattle, WA",
+      firstDay: "2027-04-24",
+      lastDay: "2027-04-25",
+    };
+    expect(parseScheduleData(data({ rcq: { id } })).ok).toBe(false);
+    expect(parseScheduleData(data({ rc: { id }, round: { feeds: [] } })).ok).toBe(false);
+    expect(parseScheduleData(data({ round: { id }, rcq: { round: id } })).ok).toBe(false);
+    expect(parseScheduleData(data({ extraSpotlights: [{ ...spotlight, id }] })).ok).toBe(false);
+  });
+
+  it("names the rule in the message", () => {
+    expect(problemsOf(data({ rcq: { id: "has,comma" } }))).toEqual([
+      'rcq "has,comma": id must be a lowercase slug like mana-refuge-2026-12-19',
+    ]);
+  });
+
+  it.each(["https://example.com/a b", "https://example.com/é", "https://example.com/a\tb"])(
+    "rejects the link %j, which is not percent-encoded",
+    (link) => {
+      expect(parseScheduleData(data({ rcq: { link } })).ok).toBe(false);
+      expect(parseScheduleData(data({ rc: { link } })).ok).toBe(false);
+    },
+  );
+
+  it("accepts a percent-encoded link", () => {
+    expect(parseScheduleData(data({ rcq: { link: "https://example.com/a%20b?x=1" } })).ok).toBe(
+      true,
+    );
+  });
+});
+
 describe("error reporting", () => {
   it("does not also report references to an invalid Round", () => {
     const lines = problemsOf(data({ round: { endDate: "2026-12-01" } }));
