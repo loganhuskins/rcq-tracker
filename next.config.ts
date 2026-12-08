@@ -7,7 +7,7 @@ if (!loaded.ok) throw new Error(loaded.error);
 const nextConfig: NextConfig = {
   // `next build` prerenders every page into a static export in `out/`; no server runs it.
   output: "export",
-  // `/about` exports as `/about/index.html`, which every static host serves.
+  // A route exports as `<route>/index.html`, which every static host serves.
   trailingSlash: true,
   // The default image loader needs a server.
   images: { unoptimized: true },

@@ -32,7 +32,7 @@ Run from your worktree. The port is `PORT` in `.env.local`.
 
 1. Start the dev server: `pnpm dev` (background). Check `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:$PORT/` prints `200`.
 2. From an agent session, call `nextjs_index` with no arguments. Expect `"success":true` and a server entry whose `port` is your `PORT`. Other worktrees' servers appear too; use yours.
-3. Call `nextjs_call` with `{"port": <PORT>, "toolName": "get_routes"}`. Expect `appRouter` listing `/` and `/about`.
+3. Call `nextjs_call` with `{"port": <PORT>, "toolName": "get_routes"}`. Expect `appRouter` listing `/`.
 4. Call `nextjs_call` with `{"port": <PORT>, "toolName": "get_compilation_issues"}`. Expect `"issues":[]`.
 5. Open the page in a browser, then call `get_errors`.
 
