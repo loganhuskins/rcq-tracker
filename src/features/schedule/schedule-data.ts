@@ -147,17 +147,32 @@ const rawSchedule = {
       link: spotlightLink,
     },
   ],
-  // Source: the owner (issue #3): screenshots of the Wizards event locator, and the store's site for 5oz Knights.
+  // Each venue once. Address from the store's own site or the Wizards event locator.
+  venues: [
+    {
+      id: "5oz-knights",
+      name: "5oz Knights",
+      city: "Hinton",
+      state: "OK",
+      address: "121 W. Main St., Hinton, OK 73047",
+    },
+    {
+      id: "mana-refuge",
+      name: "The Mana Refuge",
+      city: "Lawton",
+      state: "OK",
+      address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
+    },
+  ],
+  // Source: the owner (issue #3): screenshots of the Wizards event locator and the organisers' posts.
+  // How to add one: docs/development/adding-events.md.
   rcqs: [
     {
       id: "5oz-knights-2026-12-13",
       round: "round-3",
       date: "2026-12-13",
       startTime: "13:00",
-      venue: "5oz Knights",
-      city: "Hinton",
-      state: "OK",
-      address: "121 W. Main St., Hinton, OK 73047",
+      venue: "5oz-knights",
       format: "Standard",
       invites: 1,
     },
@@ -166,10 +181,7 @@ const rawSchedule = {
       round: "round-3",
       date: "2026-12-19",
       startTime: "13:00",
-      venue: "The Mana Refuge",
-      city: "Lawton",
-      state: "OK",
-      address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
+      venue: "mana-refuge",
       format: "Standard",
       fee: 25,
       invites: 1,
@@ -179,10 +191,7 @@ const rawSchedule = {
       round: "round-3",
       date: "2027-01-16",
       startTime: "13:00",
-      venue: "The Mana Refuge",
-      city: "Lawton",
-      state: "OK",
-      address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
+      venue: "mana-refuge",
       format: "Standard",
       fee: 25,
       invites: 1,
