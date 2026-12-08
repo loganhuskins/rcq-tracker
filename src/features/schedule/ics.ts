@@ -1,3 +1,4 @@
+import { formatFee } from "./format";
 import { instantAt } from "./local-time";
 import type { NationalEvent, Rcq } from "./schedule-schema";
 
@@ -5,7 +6,7 @@ import type { NationalEvent, Rcq } from "./schedule-schema";
 const defaultDurationMs = 8 * 60 * 60 * 1000;
 const foldLimit = 75;
 
-type CalendarEntry = {
+export type CalendarEntry = {
   /** The event id; the UID is derived from it so a single export and a batch agree. */
   readonly id: string;
   readonly title: string;
@@ -115,10 +116,6 @@ export function buildCalendar(entries: readonly CalendarEntry[], stamp: Date): s
     "END:VCALENDAR",
   ];
   return lines.map((line) => `${fold(line)}\r\n`).join("");
-}
-
-function formatFee(fee: number): string {
-  return Number.isInteger(fee) ? `$${fee}` : `$${fee.toFixed(2)}`;
 }
 
 export function rcqEntry(rcq: Rcq): CalendarEntry {

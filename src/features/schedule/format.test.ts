@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDate, formatDateRange, formatTime } from "./format";
+import {
+  formatCount,
+  formatDate,
+  formatDateRange,
+  formatFee,
+  formatTime,
+  mapsSearchLink,
+} from "./format";
 
 describe("formatDate", () => {
   it("shows weekday, month, day and year", () => {
@@ -35,6 +42,26 @@ describe("formatDateRange", () => {
 
   it("shows a single day once", () => {
     expect(formatDateRange("2027-01-09", "2027-01-09")).toBe("Jan 9, 2027");
+  });
+});
+
+describe("formatFee", () => {
+  it("shows whole dollars without cents and anything else with two decimals", () => {
+    expect(formatFee(25)).toBe("$25");
+    expect(formatFee(0)).toBe("$0");
+    expect(formatFee(25.5)).toBe("$25.50");
+    expect(formatFee(12.25)).toBe("$12.25");
+  });
+});
+
+describe("mapsSearchLink", () => {
+  it("searches Google Maps for the venue and its address, encoded", () => {
+    expect(mapsSearchLink("5oz Knights", "121 W. Main St., Hinton, OK 73047")).toBe(
+      "https://www.google.com/maps/search/?api=1&query=5oz%20Knights%2C%20121%20W.%20Main%20St.%2C%20Hinton%2C%20OK%2073047",
+    );
+    expect(mapsSearchLink("Games & Co", "1 Main St #2")).toBe(
+      "https://www.google.com/maps/search/?api=1&query=Games%20%26%20Co%2C%201%20Main%20St%20%232",
+    );
   });
 });
 

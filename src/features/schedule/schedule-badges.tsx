@@ -11,6 +11,16 @@ export function FormatBadge({ format }: { format: Rcq["format"] }) {
   );
 }
 
+/** The details always name the Invites: "1 invite" in outline, "2 invites" filled. */
+export function InvitesBadge({ invites }: { invites: Rcq["invites"] }) {
+  if (invites === 2) return <TwoInvitesBadge invites={invites} />;
+  return (
+    <Badge variant="outline" className={BADGE}>
+      1 invite
+    </Badge>
+  );
+}
+
 /** Shown only for an RCQ with two Invites; the list never marks one Invite. */
 export function TwoInvitesBadge({ invites }: { invites: Rcq["invites"] }) {
   if (invites !== 2) return null;

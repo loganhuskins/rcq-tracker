@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { formatDateRange } from "./format";
 import type { RcqSchedule } from "./lifecycle";
 import { RcqCards } from "./rcq-cards";
-import type { OpenRcq } from "./rcq-parts";
+import type { RowBehaviour } from "./rcq-parts";
 import { RcqTable } from "./rcq-table";
 import { SURFACE } from "./surfaces";
 
@@ -11,7 +11,7 @@ function NoRcqs() {
 }
 
 /** The Displayed round's header and its upcoming RCQs; with no Round left, only the empty line. */
-export function RcqSection({ rcqs, onOpen }: { rcqs: RcqSchedule; onOpen: OpenRcq }) {
+export function RcqSection({ rcqs, behaviour }: { rcqs: RcqSchedule; behaviour: RowBehaviour }) {
   if (rcqs.status === "no-round") {
     return (
       <Card className={SURFACE}>
@@ -35,8 +35,8 @@ export function RcqSection({ rcqs, onOpen }: { rcqs: RcqSchedule; onOpen: OpenRc
           <NoRcqs />
         ) : (
           <>
-            <RcqTable rcqs={upcoming} onOpen={onOpen} />
-            <RcqCards rcqs={upcoming} onOpen={onOpen} />
+            <RcqTable rcqs={upcoming} behaviour={behaviour} />
+            <RcqCards rcqs={upcoming} behaviour={behaviour} />
           </>
         )}
       </section>

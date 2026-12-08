@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Disclosure } from "./disclosure";
-import { NationalEventCard } from "./national-event-card";
+import { NationalEventCard, type NationalKind } from "./national-event-card";
 import type { NationalEvent } from "./schedule-schema";
 import { SURFACE } from "./surfaces";
 
@@ -11,6 +11,7 @@ import { SURFACE } from "./surfaces";
  */
 export function NationalSection({
   id,
+  kind,
   title,
   visible,
   hidden,
@@ -18,6 +19,7 @@ export function NationalSection({
   hiddenCount,
 }: {
   id: string;
+  kind: NationalKind;
   title: string;
   visible: readonly NationalEvent[];
   hidden: readonly NationalEvent[];
@@ -33,13 +35,13 @@ export function NationalSection({
           {title}
         </h2>
         {visible.map((event) => (
-          <NationalEventCard key={event.id} event={event} />
+          <NationalEventCard key={event.id} event={event} kind={kind} />
         ))}
         {hidden.length === 0 ? null : (
           <Disclosure label={hiddenLabel} count={hiddenCount}>
             <div className="flex flex-col gap-3 pt-2">
               {hidden.map((event) => (
-                <NationalEventCard key={event.id} event={event} />
+                <NationalEventCard key={event.id} event={event} kind={kind} />
               ))}
             </div>
           </Disclosure>

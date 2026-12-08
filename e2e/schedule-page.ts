@@ -1,0 +1,53 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+
+/** Noon in Oklahoma on the given day. The page runs the lifecycle against the browser's clock. */
+export async function openAt(page: Page, day: string, path = "./"): Promise<void> {
+  await page.clock.setFixedTime(new Date(`${day}T18:00:00Z`));
+  await page.goto(path);
+}
+
+export const rcqCard = (page: Page) => page.getByTestId("rcq-column");
+
+/** The venue button of an RCQ at the current width: the table and the cards are both in the HTML. */
+export const venueButton = (page: Page, name: string) =>
+  rcqCard(page).getByRole("button", { name }).filter({ visible: true });
+
+/** The displayed rows (table) or cards (below 768px). */
+export const rcqRows = (page: Page) =>
+  rcqCard(page).getByTestId("rcq-row").filter({ visible: true });
+
+/** Press Tab until the target has focus, failing after 60 presses. */
+export async function tabTo(page: Page, target: Locator): Promise<void> {
+  for (let presses = 0; presses < 60; presses += 1) {
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  await expect(target).toBeFocused();
+}
+
+/** Every target is at least 44x44 CSS px. */
+export async function expectTargetSize(target: Locator): Promise<void> {
+  const box = await target.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(44);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+}
+
+/**
+ * The focused element paints the full-strength ring colour as a 3px box-shadow ring. Polled, since
+ * a control that animates its box-shadow reaches the ring after its transition.
+ */
+export async function expectFullRing(target: Locator): Promise<void> {
+  await expect
+    .poll(() =>
+      target.evaluate((element) => {
+        const ring = getComputedStyle(document.documentElement).getPropertyValue("--ring");
+        const probe = document.createElement("span");
+        probe.style.color = ring;
+        document.body.append(probe);
+        const ringColour = getComputedStyle(probe).color;
+        probe.remove();
+        return getComputedStyle(element).boxShadow.includes(`${ringColour} 0px 0px 0px 3px`);
+      }),
+    )
+    .toBe(true);
+}
