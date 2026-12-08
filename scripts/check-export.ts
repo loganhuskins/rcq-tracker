@@ -1,5 +1,5 @@
-// Fails when the export in `out/` carries the test-only fixture route or any sample RCQ, so a
-// production build never ships them. `pnpm check:full` runs it right after `pnpm build`.
+// Fails when the export in `out/` carries the test-only fixture route or any sample RCQ, or ships
+// Zod or the schedule schema to the browser. `pnpm check:full` runs it right after `pnpm build`.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 
@@ -11,31 +11,41 @@ export const sampleVenues = [
   "Norman Cards",
   "Moore Hobby",
   "Card Kingdom OKC",
+  "Hidden Dragon Games & Collectibles of Oklahoma City",
 ];
 
 const FIXTURE_ROUTE = "fixture";
+const BROWSER_CODE = join("_next", "static");
+/** Zod's own issue code, and a message only the schedule schema has: the data is validated at build. */
+const SCHEMA_MARKERS = ["invalid_type", "must be a canonical IANA timezone"];
 
-/** One message per leak: the fixture route's folder, or a file that names a sample venue. */
-export function fixtureLeaks(root: string): string[] {
-  const leaks: string[] = [];
+/**
+ * One message per problem: the fixture route's folder, a file that names a sample venue, or
+ * browser JavaScript that carries Zod or the schedule schema.
+ */
+export function exportProblems(root: string): string[] {
+  const problems: string[] = [];
   for (const path of readdirSync(root, { recursive: true, encoding: "utf8" }).toSorted()) {
-    if (path === FIXTURE_ROUTE) leaks.push(`${path}: the test-only fixture route`);
+    if (path === FIXTURE_ROUTE) problems.push(`${path}: the test-only fixture route`);
     if (path.split(sep).includes(FIXTURE_ROUTE)) continue;
     const file = join(root, path);
     if (!statSync(file).isFile()) continue;
     const text = readFileSync(file, "utf8");
     for (const venue of sampleVenues) {
-      if (text.includes(venue)) leaks.push(`${path}: names the sample venue "${venue}"`);
+      if (text.includes(venue)) problems.push(`${path}: names the sample venue "${venue}"`);
+    }
+    if (path.startsWith(BROWSER_CODE) && SCHEMA_MARKERS.some((marker) => text.includes(marker))) {
+      problems.push(`${path}: ships Zod or the schedule schema to the browser`);
     }
   }
-  return leaks;
+  return problems;
 }
 
 if (import.meta.main) {
-  const leaks = fixtureLeaks(resolve("out"));
-  if (leaks.length > 0) {
-    console.error(`The export in out/ contains test fixtures:\n${leaks.join("\n")}`);
+  const problems = exportProblems(resolve("out"));
+  if (problems.length > 0) {
+    console.error(`The export in out/ is not fit to publish:\n${problems.join("\n")}`);
     process.exit(1);
   }
-  console.log("out/ has no fixture route and no sample RCQ.");
+  console.log("out/ has no fixture route, no sample RCQ and no Zod in the browser code.");
 }

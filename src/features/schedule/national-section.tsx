@@ -7,7 +7,7 @@ import { SURFACE } from "./surfaces";
 
 /**
  * A national section: its visible events, then the rest under a collapsed disclosure with a
- * count. The disclosure is absent when nothing is under it.
+ * count. The disclosure is absent when nothing is under it, and the section when it has no event.
  */
 export function NationalSection({
   id,
@@ -25,6 +25,7 @@ export function NationalSection({
   /** The count after the disclosure's label, like "4 RCs". */
   hiddenCount: string;
 }) {
+  if (visible.length === 0 && hidden.length === 0) return null;
   return (
     <Card className={cn(SURFACE, "p-5")}>
       <section aria-labelledby={id} className="flex flex-col gap-3">

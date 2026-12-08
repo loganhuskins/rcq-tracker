@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * A collapsed-by-default section behind a 44px trigger that exposes its expanded state. The caller
- * leaves it out when it would be empty.
+ * leaves it out when it would be empty. The trigger runs the full width of a card that clips its
+ * corners, so its focus ring is drawn around the label inside it, where nothing clips it.
  */
 export function Disclosure({
   label,
@@ -23,18 +24,20 @@ export function Disclosure({
     <Collapsible>
       <CollapsibleTrigger
         className={cn(
-          "group focus-visible:ring-ring flex min-h-11 w-full items-center gap-2 rounded-md text-left text-sm font-bold outline-none focus-visible:ring-3",
+          "group flex min-h-11 w-full cursor-pointer items-center text-left text-sm font-bold outline-none",
           triggerClassName,
         )}
       >
-        <ChevronRight
-          aria-hidden
-          className="size-4 shrink-0 transition-transform group-data-panel-open:rotate-90"
-        />
-        {label}
-        {count === undefined ? null : (
-          <span className="text-muted-foreground font-mono text-xs font-medium">{count}</span>
-        )}
+        <span className="group-focus-visible:ring-ring -mx-2 inline-flex items-center gap-2 rounded-full px-2 py-1 group-focus-visible:ring-3">
+          <ChevronRight
+            aria-hidden
+            className="size-4 shrink-0 transition-transform group-data-panel-open:rotate-90"
+          />
+          {label}
+          {count === undefined ? null : (
+            <span className="text-muted-foreground font-mono text-xs font-medium">{count}</span>
+          )}
+        </span>
       </CollapsibleTrigger>
       <CollapsibleContent>{children}</CollapsibleContent>
     </Collapsible>

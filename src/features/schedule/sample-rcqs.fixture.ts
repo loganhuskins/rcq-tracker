@@ -25,7 +25,7 @@ function sample(
   };
 }
 
-/** Three early in Round 3 (past by mid-January) and three later (upcoming), listed out of order. */
+/** Three early in Round 3 (past by mid-January) and four later (upcoming), listed out of order. */
 const sampleRcqs: readonly Rcq[] = [
   sample("sample-later-3", "2027-03-06", "Card Kingdom OKC", "Oklahoma City", "Limited", 1),
   sample("sample-early-1", "2026-12-12", "Tulsa Games", "Tulsa", "Standard", 1),
@@ -33,6 +33,15 @@ const sampleRcqs: readonly Rcq[] = [
   sample("sample-early-3", "2027-01-09", "Edmond Dice", "Edmond", "Modern", 1),
   sample("sample-later-2", "2027-02-27", "Moore Hobby", "Moore", "Standard", 1),
   sample("sample-early-2", "2026-12-19", "Stillwater Gaming", "Stillwater", "Limited", 2),
+  // A long venue name, so tests see the table and cards wrap it instead of overflowing.
+  sample(
+    "sample-later-4",
+    "2027-03-07",
+    "Hidden Dragon Games & Collectibles of Oklahoma City",
+    "Oklahoma City",
+    "Team Limited",
+    2,
+  ),
 ];
 
 export const sampleSchedule: Schedule = { ...realSchedule, rcqs: sampleRcqs };

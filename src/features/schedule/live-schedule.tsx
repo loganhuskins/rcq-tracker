@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import { formatCount } from "./format";
 import { lifecycle } from "./lifecycle";
 import { NationalSection } from "./national-section";
 import { PastEvents } from "./past-events";
-import { RcqCard } from "./rcq-card";
+import type { OpenRcq } from "./rcq-parts";
+import { RcqSection } from "./rcq-section";
 import type { Schedule } from "./schedule-schema";
 import { useNow } from "./use-now";
+
+// Ticket #6 replaces this with opening the RCQ's details.
+const openRcq: OpenRcq = () => undefined;
 
 /**
  * The two schedule columns, from the lifecycle at the browser's current minute. The prerender
@@ -15,14 +18,12 @@ import { useNow } from "./use-now";
  */
 export function LiveSchedule({ schedule, builtAt }: { schedule: Schedule; builtAt: number }) {
   const now = useNow(builtAt);
-  // The RCQ whose details are open; the details themselves arrive with the next ticket.
-  const [, setOpenRcqId] = useState<string>();
   const page = lifecycle(schedule, new Date(now));
   const rcqs = page.rcqs;
   return (
     <>
       <div data-testid="rcq-column" className="wide:col-span-7 flex flex-col gap-6">
-        <RcqCard rcqs={rcqs} onOpen={setOpenRcqId} />
+        <RcqSection rcqs={rcqs} onOpen={openRcq} />
         {rcqs.status === "round" ? <PastEvents rcqs={rcqs.past} /> : null}
       </div>
       <div data-testid="national-column" className="wide:col-span-5 flex flex-col gap-8">

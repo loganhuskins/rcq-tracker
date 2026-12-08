@@ -1,11 +1,5 @@
-import { localDateOf } from "./local-time";
-import {
-  defaultTimeZone,
-  type NationalEvent,
-  type Rcq,
-  type Round,
-  type Schedule,
-} from "./schedule-schema";
+import { defaultTimeZone, localDateOf } from "./local-time";
+import type { NationalEvent, Rcq, Round, Schedule } from "./schedule-schema";
 
 /** What the page shows for RCQs: a Displayed round with its RCQs, or no Round left. */
 export type RcqSchedule =

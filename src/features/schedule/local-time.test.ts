@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { instantAt, localDateOf, timeZoneAbbreviation } from "./local-time";
+import { instantAt, localDateOf, localDateTime, timeZoneAbbreviation } from "./local-time";
+
+describe("localDateTime", () => {
+  it("writes the wall time with the zone's UTC offset for that date", () => {
+    expect(localDateTime("2026-12-13", "13:00", "America/Chicago")).toBe("2026-12-13T13:00-06:00");
+    expect(localDateTime("2027-07-17", "13:00", "America/Chicago")).toBe("2027-07-17T13:00-05:00");
+    expect(localDateTime("2027-07-17", "09:30", "Asia/Kolkata")).toBe("2027-07-17T09:30+05:30");
+    expect(localDateTime("2027-01-09", "10:00", "UTC")).toBe("2027-01-09T10:00+00:00");
+  });
+});
 
 function at(date: string, time: string, zone: string): string {
   return instantAt(date, time, zone).toISOString();

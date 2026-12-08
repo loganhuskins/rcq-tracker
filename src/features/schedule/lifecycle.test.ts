@@ -181,6 +181,7 @@ describe("Upcoming RCQs and Past events", () => {
         "sample-later-1",
         "sample-later-2",
         "sample-later-3",
+        "sample-later-4",
       ]);
       expect(ids(page.rcqs.past)).toEqual(["sample-early-1", "sample-early-2", "sample-early-3"]);
     }

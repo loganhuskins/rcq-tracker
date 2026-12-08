@@ -88,16 +88,80 @@ test.describe("the sample fixture", () => {
     await openAt(page, "2027-01-20", "./fixture/");
     await expect(rcqCard(page).getByRole("table")).toBeVisible();
     await expect(rcqCard(page).getByRole("list")).toBeHidden();
-    await expect(rcqCard(page).getByRole("row")).toHaveCount(4);
+    await expect(rcqCard(page).getByRole("row")).toHaveCount(5);
     await page.setViewportSize({ width: 767, height: 900 });
     await expect(rcqCard(page).getByRole("table")).toBeHidden();
-    await expect(rcqCard(page).getByRole("list").getByRole("listitem")).toHaveCount(3);
+    await expect(rcqCard(page).getByRole("list").getByRole("listitem")).toHaveCount(4);
+  });
+
+  for (const width of [768, 1100, 1280]) {
+    test(`a long venue name wraps inside the table at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openAt(page, "2027-01-20", "./fixture/");
+      const venue = rcqCard(page).getByRole("button", { name: /^Hidden Dragon Games/ });
+      await expect(venue.filter({ visible: true })).toHaveCount(1);
+      const fit = await rcqCard(page).evaluate((column) => {
+        const card = column.querySelector("[data-slot=card]");
+        const container = column.querySelector("[data-slot=table-container]");
+        const table = column.querySelector("table");
+        if (card === null || container === null || table === null) return null;
+        const cardBox = card.getBoundingClientRect();
+        const trailing = [...table.querySelectorAll("[data-testid=trailing]")].map((space) =>
+          space.getBoundingClientRect(),
+        );
+        return {
+          tableWidth: table.scrollWidth,
+          containerWidth: container.clientWidth,
+          trailingInside: trailing.every(
+            (box) => box.width === 44 && box.left >= cardBox.left && box.right <= cardBox.right - 2,
+          ),
+          trailingCount: trailing.length,
+        };
+      });
+      expect(fit).toEqual({
+        tableWidth: fit?.containerWidth,
+        containerWidth: fit?.containerWidth,
+        trailingInside: true,
+        trailingCount: 4,
+      });
+      // The name takes more than one line rather than widening the table.
+      const box = await venue.boundingBox();
+      expect(box?.height).toBeGreaterThan(30);
+    });
+  }
+
+  test("a long venue name wraps inside its card at 320px, keeping each time on one line", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openAt(page, "2027-01-20", "./fixture/");
+    const fit = await rcqCard(page).evaluate((column) => {
+      const card = column.querySelector("[data-slot=card]");
+      const list = column.querySelector("ul");
+      if (card === null || list === null) return null;
+      const cardBox = card.getBoundingClientRect();
+      return {
+        listFits: list.scrollWidth <= list.clientWidth,
+        trailingInside: [...list.querySelectorAll("[data-testid=trailing]")].every((space) => {
+          const box = space.getBoundingClientRect();
+          return box.width === 44 && box.right <= cardBox.right - 2;
+        }),
+        timesOnOneLine: [...list.querySelectorAll("time")].every(
+          (time) => time.getClientRects().length === 1,
+        ),
+      };
+    });
+    expect(fit).toEqual({ listFits: true, trailingInside: true, timesOnOneLine: true });
+    const venue = rcqCard(page)
+      .getByRole("button", { name: /^Hidden Dragon Games/ })
+      .filter({ visible: true });
+    expect((await venue.boundingBox())?.height).toBeGreaterThan(30);
   });
 
   test("marks only two-invite RCQs with a badge", async ({ page }) => {
     await openAt(page, "2027-01-20", "./fixture/");
     const rows = rcqCard(page).getByTestId("rcq-row").filter({ visible: true });
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(4);
     await expect(rows.nth(0)).toContainText("Norman Cards");
     await expect(rows.nth(0).getByText("2 invites")).toBeVisible();
     await expect(rows.nth(1)).toContainText("Moore Hobby");
@@ -125,7 +189,7 @@ test.describe("the sample fixture", () => {
 
   test("has no Past events before any RCQ has finished", async ({ page }) => {
     await openAt(page, "2026-12-08", "./fixture/");
-    await expect(rcqCard(page).getByTestId("rcq-row").filter({ visible: true })).toHaveCount(6);
+    await expect(rcqCard(page).getByTestId("rcq-row").filter({ visible: true })).toHaveCount(7);
     await expect(page.getByTestId("past-events")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Past events/ })).toHaveCount(0);
   });
@@ -214,12 +278,22 @@ test.describe("empty states", () => {
     );
   });
 
-  test("a disclosure with nothing under it is absent", async ({ page }) => {
-    // Only Portland is left: visible, with nothing under either disclosure.
+  test("a disclosure with nothing under it, or a section with no event, is absent", async ({
+    page,
+  }) => {
+    // Only Portland is left, with nothing under Future seasons, and every Spotlight is over.
     await openAt(page, "2027-12-18");
     await expect(rcSection(page).getByRole("heading", { level: 3 })).toHaveText(["Portland, OR"]);
     await expect(page.getByRole("button", { name: /Future seasons/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /More Spotlight events/ })).toHaveCount(0);
+    await expect(spotlightSection(page)).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Magic Spotlight Series" })).toHaveCount(0);
+  });
+
+  test("with every national event over, neither national section shows", async ({ page }) => {
+    await openAt(page, "2028-01-01");
+    await expect(page.getByText("No RCQs listed yet")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "US Regional Championships" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Magic Spotlight Series" })).toHaveCount(0);
   });
 });
 
@@ -294,17 +368,112 @@ test.describe("national events", () => {
     await expect(rcqCard(page).locator("[role=button]")).toHaveCount(0);
   });
 
-  test("a click anywhere on an RCQ card lands on its venue button", async ({ page }) => {
+  test("a click anywhere on an RCQ card, the chevron included, lands on its venue button", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openAt(page, "2026-12-08");
     const card = rcqCard(page).getByTestId("rcq-row").filter({ visible: true }).first();
-    const box = await card.boundingBox();
-    if (box === null) throw new Error("no card");
-    // The trailing chevron's corner, well away from the venue name.
-    const hit = await page.evaluate(
-      ({ x, y }) => document.elementFromPoint(x, y)?.getAttribute("aria-label"),
-      { x: box.x + box.width - 10, y: box.y + box.height - 10 },
+    const hitAt = (x: number, y: number) =>
+      page.evaluate(
+        (point) => document.elementFromPoint(point.x, point.y)?.getAttribute("aria-label"),
+        { x, y },
+      );
+    const cardBox = await card.boundingBox();
+    const trailing = card.getByTestId("trailing");
+    const chevron = await trailing.boundingBox();
+    if (cardBox === null || chevron === null) throw new Error("no card");
+    // The bottom-left corner, away from the venue name, and the chevron itself.
+    expect(await hitAt(cardBox.x + 8, cardBox.y + cardBox.height - 4)).toBe(
+      "5oz Knights, Sun, Dec 13, 2026",
     );
-    expect(hit).toBe("5oz Knights, Sun, Dec 13, 2026");
+    expect(await hitAt(chevron.x + chevron.width / 2, chevron.y + chevron.height / 2)).toBe(
+      "5oz Knights, Sun, Dec 13, 2026",
+    );
+    // The trailing space stacks above the stretched button, so a control placed there later
+    // (the checkbox in selection) gets its own clicks.
+    await expect(trailing).toHaveCSS("position", "relative");
+    await expect(trailing).toHaveCSS("z-index", "10");
+  });
+
+  test("an RCQ's start time carries its UTC offset", async ({ page }) => {
+    await openAt(page, "2026-12-08");
+    await expect(
+      rcqCard(page).locator("time").filter({ hasText: "1:00 PM CST" }).first(),
+    ).toHaveAttribute("datetime", "2026-12-13T13:00-06:00");
+  });
+});
+
+test.describe("keyboard focus", () => {
+  test("an information link's focus ring is the full-strength ring colour", async ({ page }) => {
+    await openAt(page, "2026-12-08");
+    const link = page.getByRole("link", { name: /^Event information for St. Louis/ });
+    for (let presses = 0; presses < 40; presses += 1) {
+      await page.keyboard.press("Tab");
+      if (await link.evaluate((element) => element === document.activeElement)) break;
+    }
+    await expect(link).toBeFocused();
+    const shadows = await link.evaluate((element) => {
+      const ring = getComputedStyle(document.documentElement).getPropertyValue("--ring");
+      const probe = document.createElement("span");
+      probe.style.color = ring;
+      document.body.append(probe);
+      const ringColour = getComputedStyle(probe).color;
+      probe.remove();
+      return { boxShadow: getComputedStyle(element).boxShadow, ringColour };
+    });
+    expect(shadows.boxShadow).toContain(`${shadows.ringColour} 0px 0px 0px 3px`);
+  });
+
+  test("the Past events trigger shows a focus indicator inside its card", async ({ page }) => {
+    await openAt(page, "2027-01-20", "./fixture/");
+    const trigger = page.getByRole("button", { name: "Past events" });
+    await expect(trigger).toBeVisible();
+    for (let presses = 0; presses < 40; presses += 1) {
+      await page.keyboard.press("Tab");
+      if (await trigger.evaluate((element) => element === document.activeElement)) break;
+    }
+    await expect(trigger).toBeFocused();
+    const indicator = await trigger.evaluate((element) => {
+      const card = element.closest("[data-slot=card]");
+      const painted = [element, ...element.querySelectorAll("*")].find((candidate) => {
+        const style = getComputedStyle(candidate);
+        return style.boxShadow !== "none" || style.outlineStyle !== "none";
+      });
+      if (card === null || painted === undefined) return null;
+      const style = getComputedStyle(painted);
+      // A box-shadow ring is drawn outside the box by its spread; allow for it.
+      const spread = 3;
+      const box = painted.getBoundingClientRect();
+      const cardBox = card.getBoundingClientRect();
+      return {
+        boxShadow: style.boxShadow,
+        inside:
+          box.left - spread >= cardBox.left + 2 &&
+          box.right + spread <= cardBox.right - 2 &&
+          box.top - spread >= cardBox.top + 2 &&
+          box.bottom + spread <= cardBox.bottom - 2,
+      };
+    });
+    expect(indicator?.boxShadow).toMatch(/rgb|oklch|lab/);
+    expect(indicator?.inside).toBe(true);
+  });
+});
+
+test.describe("time moving on", () => {
+  test("an RCQ moves to Past events at its local midnight without a reload", async ({ page }) => {
+    // One minute before Norman Cards' day ends in Oklahoma (CST, UTC-6).
+    await page.clock.install({ time: new Date("2027-02-14T05:59:00Z") });
+    await page.goto("./fixture/");
+    const norman = rcqCard(page)
+      .getByRole("button", { name: /^Norman Cards/ })
+      .filter({ visible: true });
+    await expect(norman).toHaveCount(1);
+    await page.clock.fastForward("02:00");
+    await expect(norman).toHaveCount(0);
+    await page.getByRole("button", { name: "Past events" }).click();
+    await expect(page.getByTestId("past-events").getByRole("listitem")).toContainText([
+      "Norman Cards",
+    ]);
   });
 });

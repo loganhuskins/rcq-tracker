@@ -1,7 +1,5 @@
 import { z } from "zod";
-
-/** The timezone an RCQ uses unless its entry names another, and the one Rounds and National events are dated in. */
-export const defaultTimeZone = "America/Chicago";
+import { defaultTimeZone } from "./local-time";
 
 const formats = ["Standard", "Pioneer", "Modern", "Limited", "Team Limited"] as const;
 

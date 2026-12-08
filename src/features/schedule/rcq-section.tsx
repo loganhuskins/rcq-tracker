@@ -11,7 +11,7 @@ function NoRcqs() {
 }
 
 /** The Displayed round's header and its upcoming RCQs; with no Round left, only the empty line. */
-export function RcqCard({ rcqs, onOpen }: { rcqs: RcqSchedule; onOpen: OpenRcq }) {
+export function RcqSection({ rcqs, onOpen }: { rcqs: RcqSchedule; onOpen: OpenRcq }) {
   if (rcqs.status === "no-round") {
     return (
       <Card className={SURFACE}>

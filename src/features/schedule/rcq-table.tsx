@@ -55,7 +55,8 @@ export function RcqTable({ rcqs, onOpen }: { rcqs: readonly Rcq[]; onOpen: OpenR
                   <RcqTime rcq={rcq} />
                 </div>
               </TableCell>
-              <TableCell className="px-4 py-2.5">
+              {/* The one cell that wraps, so a long venue name never widens the table. */}
+              <TableCell className="w-full px-4 py-2.5 whitespace-normal">
                 <VenueButton rcq={rcq} onOpen={onOpen} />
                 <RcqPlace rcq={rcq} />
               </TableCell>
