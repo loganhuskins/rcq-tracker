@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { formatDate, formatDateRange, formatTime } from "./format";
+
+describe("formatDate", () => {
+  it("shows weekday, month, day and year", () => {
+    expect(formatDate("2026-11-21")).toBe("Sat, Nov 21, 2026");
+  });
+});
+
+describe("formatTime", () => {
+  it("shows a 12-hour time with the zone abbreviation for the date", () => {
+    expect(formatTime("10:00", "2026-11-21", "America/Chicago")).toBe("10:00 AM CST");
+    expect(formatTime("13:00", "2027-07-17", "America/Chicago")).toBe("1:00 PM CDT");
+    expect(formatTime("00:05", "2026-12-19", "America/Chicago")).toBe("12:05 AM CST");
+    expect(formatTime("12:00", "2026-12-19", "America/Chicago")).toBe("12:00 PM CST");
+  });
+});
+
+describe("formatDateRange", () => {
+  it("collapses days within one month", () => {
+    expect(formatDateRange("2027-01-22", "2027-01-24")).toBe("Jan 22–24, 2027");
+  });
+
+  it("shows both months across a month boundary", () => {
+    expect(formatDateRange("2027-01-30", "2027-02-02")).toBe("Jan 30 – Feb 2, 2027");
+  });
+
+  it("shows both years across a year boundary", () => {
+    expect(formatDateRange("2026-12-30", "2027-01-02")).toBe("Dec 30, 2026 – Jan 2, 2027");
+  });
+
+  it("shows the Round range", () => {
+    expect(formatDateRange("2026-12-12", "2027-03-07")).toBe("Dec 12, 2026 – Mar 7, 2027");
+  });
+
+  it("shows a single day once", () => {
+    expect(formatDateRange("2027-01-09", "2027-01-09")).toBe("Jan 9, 2027");
+  });
+});

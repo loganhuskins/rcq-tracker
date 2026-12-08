@@ -1,0 +1,200 @@
+import { parseScheduleData, type ScheduleData } from "./schedule-schema";
+
+const scgCon = "https://scgcon.starcitygames.com/event/";
+const spotlightLink = "https://magic.gg/spotlight";
+
+/**
+ * Verified 2026-12-08 (see the spec, issue #1). RC and Spotlight dates are convention ranges; an
+ * RC or Spotlight with no format, name or venue here has none published.
+ */
+const rawSchedule = {
+  rounds: [
+    {
+      id: "round-2",
+      label: "2026–27 · Round 2",
+      startDate: "2026-08-15",
+      endDate: "2026-11-29",
+      feeds: ["st-louis", "san-diego"],
+    },
+    {
+      id: "round-3",
+      label: "2026–27 · Round 3",
+      startDate: "2026-12-12",
+      endDate: "2027-03-07",
+      feeds: ["louisville", "richmond"],
+    },
+  ],
+  rcs: [
+    {
+      id: "st-louis",
+      title: "St. Louis, MO",
+      venue: "America's Center Convention Complex",
+      format: "Standard",
+      firstDay: "2027-01-22",
+      lastDay: "2027-01-24",
+      link: `${scgCon}scg-con-st-louis-2027/`,
+    },
+    {
+      id: "san-diego",
+      title: "San Diego, CA",
+      venue: "San Diego Convention Center",
+      format: "Standard",
+      firstDay: "2027-02-05",
+      lastDay: "2027-02-07",
+      link: `${scgCon}scg-con-san-diego-2027/`,
+    },
+    {
+      id: "louisville",
+      title: "Louisville, KY",
+      venue: "Kentucky International Convention Center",
+      format: "Pioneer",
+      firstDay: "2027-04-16",
+      lastDay: "2027-04-18",
+      link: `${scgCon}scg-con-louisville/`,
+    },
+    {
+      id: "richmond",
+      title: "Richmond, VA",
+      venue: "Greater Richmond Convention Center",
+      format: "Pioneer",
+      firstDay: "2027-05-21",
+      lastDay: "2027-05-23",
+      link: `${scgCon}scg-con-richmond-2027/`,
+    },
+    {
+      id: "atlanta",
+      title: "Atlanta, GA",
+      venue: "Georgia World Congress Center",
+      format: "Modern",
+      firstDay: "2027-09-10",
+      lastDay: "2027-09-12",
+      link: `${scgCon}scg-con-atlanta-2027/`,
+    },
+    {
+      id: "milwaukee",
+      title: "Milwaukee, WI",
+      venue: "Baird Center",
+      format: "Modern",
+      firstDay: "2027-10-01",
+      lastDay: "2027-10-03",
+      link: `${scgCon}scg-con-milwaukee-2027/`,
+    },
+    {
+      id: "pittsburgh",
+      title: "Pittsburgh, PA",
+      venue: "David L. Lawrence Convention Center",
+      firstDay: "2027-11-19",
+      lastDay: "2027-11-21",
+      link: `${scgCon}scg-con-pittsburgh-2027/`,
+    },
+    {
+      id: "portland",
+      title: "Portland, OR",
+      venue: "Oregon Convention Center",
+      firstDay: "2027-12-17",
+      lastDay: "2027-12-19",
+      link: `${scgCon}scg-con-portland-2027/`,
+    },
+  ],
+  spotlights: [
+    {
+      id: "minneapolis",
+      title: "Minneapolis, MN",
+      subtitle: "Magic Spotlight: Star Trek",
+      venue: "Minneapolis Convention Center",
+      format: "Limited",
+      firstDay: "2027-01-09",
+      lastDay: "2027-01-10",
+      link: spotlightLink,
+    },
+    {
+      id: "seattle",
+      title: "Seattle, WA",
+      subtitle: "Magic Spotlight: Marvel Darkhold Destiny",
+      venue: "Seattle Convention Center, Arch",
+      format: "Modern",
+      firstDay: "2027-04-24",
+      lastDay: "2027-04-25",
+      link: spotlightLink,
+    },
+    {
+      id: "hartford",
+      title: "Hartford, CT",
+      subtitle: "Magic Spotlight: Kamigawa Titanbreach",
+      venue: "Connecticut Convention Center",
+      format: "Limited",
+      firstDay: "2027-06-12",
+      lastDay: "2027-06-13",
+      link: spotlightLink,
+    },
+    {
+      id: "washington",
+      title: "Washington, DC",
+      venue: "Walter E. Washington Convention Center",
+      format: "Team Limited",
+      firstDay: "2027-08-14",
+      lastDay: "2027-08-15",
+      link: spotlightLink,
+    },
+    {
+      id: "dallas-fort-worth",
+      title: "Dallas–Fort Worth, TX",
+      subtitle: "Magic Spotlight: Zhalfir",
+      venue: "Fort Worth Convention Center",
+      format: "Pioneer",
+      firstDay: "2027-10-23",
+      lastDay: "2027-10-24",
+      link: spotlightLink,
+    },
+  ],
+  // Source: the owner (issue #3): screenshots of the Wizards event locator, and the store's site for 5oz Knights.
+  rcqs: [
+    {
+      id: "5oz-knights-2026-12-13",
+      round: "round-3",
+      date: "2026-12-13",
+      startTime: "13:00",
+      venue: "5oz Knights",
+      city: "Hinton",
+      state: "OK",
+      address: "121 W. Main St., Hinton, OK 73047",
+      format: "Standard",
+      invites: 1,
+    },
+    {
+      id: "mana-refuge-2026-12-19",
+      round: "round-3",
+      date: "2026-12-19",
+      startTime: "13:00",
+      venue: "The Mana Refuge",
+      city: "Lawton",
+      state: "OK",
+      address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
+      format: "Standard",
+      fee: 25,
+      invites: 1,
+    },
+    {
+      id: "mana-refuge-2027-01-16",
+      round: "round-3",
+      date: "2027-01-16",
+      startTime: "13:00",
+      venue: "The Mana Refuge",
+      city: "Lawton",
+      state: "OK",
+      address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
+      format: "Standard",
+      fee: 25,
+      invites: 1,
+    },
+  ],
+};
+
+function loadSchedule(raw: unknown): ScheduleData {
+  const result = parseScheduleData(raw);
+  if (!result.ok) throw new Error(`Invalid schedule data:\n${result.message}`);
+  return result.data;
+}
+
+/** The schedule the page shows, validated when this module loads so bad data fails the build. */
+export const schedule: ScheduleData = loadSchedule(rawSchedule);

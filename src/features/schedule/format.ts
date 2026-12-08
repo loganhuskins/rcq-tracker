@@ -1,0 +1,42 @@
+import { timeZoneAbbreviation } from "./local-time";
+
+/** A calendar date has no zone; format it as UTC so the machine's zone never shifts the day. */
+function dateParts(date: string): { year: string; month: string; day: string; weekday: string } {
+  const instant = new Date(`${date}T00:00:00Z`);
+  const part = (options: Intl.DateTimeFormatOptions): string =>
+    new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(instant);
+  return {
+    year: part({ year: "numeric" }),
+    month: part({ month: "short" }),
+    day: part({ day: "numeric" }),
+    weekday: part({ weekday: "short" }),
+  };
+}
+
+/** "Sat, Nov 21, 2026" */
+export function formatDate(date: string): string {
+  const { weekday, month, day, year } = dateParts(date);
+  return `${weekday}, ${month} ${day}, ${year}`;
+}
+
+/** "10:00 AM CST": the abbreviation is derived from the zone and the date. */
+export function formatTime(time: string, date: string, timeZone: string): string {
+  const [hourText = "0", minute = "00"] = time.split(":");
+  const hour = Number(hourText);
+  const clock = `${hour % 12 === 0 ? 12 : hour % 12}:${minute} ${hour < 12 ? "AM" : "PM"}`;
+  return `${clock} ${timeZoneAbbreviation(date, time, timeZone)}`;
+}
+
+/** "Jan 22–24, 2027", "Jan 30 – Feb 2, 2027", "Dec 30, 2026 – Jan 2, 2027". */
+export function formatDateRange(firstDay: string, lastDay: string): string {
+  const first = dateParts(firstDay);
+  const last = dateParts(lastDay);
+  if (firstDay === lastDay) return `${first.month} ${first.day}, ${first.year}`;
+  if (first.year !== last.year) {
+    return `${first.month} ${first.day}, ${first.year} – ${last.month} ${last.day}, ${last.year}`;
+  }
+  if (first.month !== last.month) {
+    return `${first.month} ${first.day} – ${last.month} ${last.day}, ${last.year}`;
+  }
+  return `${first.month} ${first.day}–${last.day}, ${last.year}`;
+}
