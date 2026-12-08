@@ -147,7 +147,8 @@ const rawSchedule = {
       link: spotlightLink,
     },
   ],
-  // Each venue once. Address from the store's own site or its Wizards event locator listing.
+  // Each venue once, by id. Address from the store's own site or its Wizards event locator listing.
+  // A venue with no RCQ listed below has hosted or scheduled one (issue #13).
   venues: [
     {
       id: "5oz-knights",
@@ -157,11 +158,39 @@ const rawSchedule = {
       address: "121 W. Main St., Hinton, OK 73047",
     },
     {
+      id: "2d6-games",
+      name: "2d6 Games",
+      city: "Tulsa",
+      state: "OK",
+      address: "6939 E 71st St, Tulsa, OK 74133",
+    },
+    {
+      id: "dz-comics",
+      name: "DZ Comics",
+      city: "Moore",
+      state: "OK",
+      address: "625 N Moore Ave, Moore, OK 73160",
+    },
+    {
       id: "mana-refuge",
       name: "The Mana Refuge",
       city: "Lawton",
       state: "OK",
       address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
+    },
+    {
+      id: "nevermore-books",
+      name: "Nevermore Books",
+      city: "Grove",
+      state: "OK",
+      address: "6 E 3rd St, Grove, OK 74344",
+    },
+    {
+      id: "oinkers-island",
+      name: "Oinkers Island",
+      city: "Broken Arrow",
+      state: "OK",
+      address: "745 N Aspen Ave, Broken Arrow, OK 74012",
     },
   ],
   // Source (issue #3): The Mana Refuge from the owner's screenshots of the Wizards event locator;
