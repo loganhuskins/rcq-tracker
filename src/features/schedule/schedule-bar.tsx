@@ -15,6 +15,9 @@ import type { Selection } from "./use-selection";
 const CONTROL =
   "h-11 border-2 border-border px-3 font-mono text-xs font-bold shadow-xs transition-colors focus-visible:border-border focus-visible:ring-ring";
 
+export const SELECT_EVENTS_ID = "select-events";
+export const UPCOMING_HEADING_ID = "upcoming-heading";
+
 /** Swap the bar's state and move focus into the new one, since the control just pressed is hidden by it. */
 function swap(change: () => void, target: RefObject<HTMLButtonElement | null>): void {
   flushSync(change);
@@ -46,11 +49,17 @@ export function ScheduleBar({
             selecting && "invisible",
           )}
         >
-          <h2 className={cn("text-base font-extrabold", selecting && "visible sr-only")}>
+          {/* Focusable from script only: focus lands here when closed details have nowhere better to go. */}
+          <h2
+            id={UPCOMING_HEADING_ID}
+            tabIndex={-1}
+            className={cn("text-base font-extrabold outline-none", selecting && "visible sr-only")}
+          >
             Upcoming RCQs
           </h2>
           {canSelect ? (
             <Button
+              id={SELECT_EVENTS_ID}
               ref={startRef}
               variant="outline"
               className={cn(CONTROL, "bg-card")}
@@ -61,13 +70,15 @@ export function ScheduleBar({
             </Button>
           ) : null}
         </div>
+        {/* One row at every width: below 420px "Export selected" shows only its icon (the
+            label stays in its accessible name) and the gaps tighten. */}
         <div
           className={cn(
-            "col-start-1 row-start-1 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2",
+            "col-start-1 row-start-1 flex min-h-11 items-center justify-between gap-2 min-[420px]:gap-3",
             !selecting && "invisible",
           )}
         >
-          <div className="flex items-center gap-3 font-mono text-xs font-bold">
+          <div className="flex items-center gap-2 font-mono text-xs font-bold whitespace-nowrap min-[420px]:gap-3">
             <span aria-live="polite" className="tabular-nums">
               {selected.length} selected
             </span>
@@ -83,12 +94,12 @@ export function ScheduleBar({
           <div className="flex items-center gap-2">
             <Button
               variant="secondary"
-              className={CONTROL}
+              className={cn(CONTROL, "max-[419px]:w-11 max-[419px]:px-0")}
               disabled={selected.length === 0}
               onClick={() => downloadCalendar("oklahoma-rcqs.ics", selected.map(rcqEntry))}
             >
               <Download aria-hidden />
-              Export selected
+              <span className="max-[419px]:sr-only">Export selected</span>
             </Button>
             <Button
               variant="outline"

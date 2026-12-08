@@ -49,7 +49,7 @@ export function RcqTable({ rcqs, behaviour }: { rcqs: readonly Rcq[]; behaviour:
             <TableRow
               key={rcq.id}
               data-testid="rcq-row"
-              onClick={(event) => activateRow(rcq, behaviour, event.currentTarget)}
+              onClick={() => activateRow(rcq, behaviour)}
               className={cn(
                 "border-border/15 hover:bg-muted cursor-pointer",
                 isRowSelected(rcq, behaviour) && "bg-secondary/25 hover:bg-secondary/35",

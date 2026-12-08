@@ -10,6 +10,7 @@ export function downloadCalendar(fileName: string, entries: readonly CalendarEnt
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
-  // The click has started the download by the time the next task runs.
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  // Safari, iOS and Firefox read the Blob after the click returns, and revoking the URL too soon
+  // cancels the download; 40 seconds is the delay FileSaver.js settled on.
+  setTimeout(() => URL.revokeObjectURL(url), 40_000);
 }

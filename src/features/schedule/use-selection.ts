@@ -38,11 +38,14 @@ export function useSelection(upcoming: readonly Rcq[]): Selection {
     isSelected: (rcq) => selected.some((chosen) => chosen.id === rcq.id),
     start: () => choose([]),
     exit: () => setState({ status: "browsing" }),
-    toggle: (rcq) => {
-      const next = new Set(selected.map((chosen) => chosen.id));
-      if (!next.delete(rcq.id)) next.add(rcq.id);
-      choose(next);
-    },
+    // From the latest state, not this render's, so two toggles in one event cancel out.
+    toggle: (rcq) =>
+      setState((current) => {
+        if (current.status !== "selecting") return current;
+        const next = new Set(current.ids);
+        if (!next.delete(rcq.id)) next.add(rcq.id);
+        return { status: "selecting", ids: next };
+      }),
     toggleAll: () => choose(allSelected ? [] : upcoming.map((rcq) => rcq.id)),
   };
 }

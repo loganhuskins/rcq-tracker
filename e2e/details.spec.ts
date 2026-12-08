@@ -66,13 +66,8 @@ test.describe("RCQ details", () => {
     await page.keyboard.press("Enter");
     const dialog = details(page);
     await expect(dialog).toBeVisible();
-    // The Dialog focuses its first control; the Drawer focuses itself, one Tab before it.
-    await expect
-      .poll(() => dialog.evaluate((element) => element.contains(document.activeElement)))
-      .toBe(true);
+    // The Dialog and the Drawer both start on the close button.
     const close = dialog.getByRole("button", { name: "Close event details" });
-    if (await page.locator("[data-slot=drawer-popup]").isVisible())
-      await page.keyboard.press("Tab");
     await expect(close).toBeFocused();
     await expectFullRing(close);
     await page.keyboard.press("Tab");
@@ -88,6 +83,43 @@ test.describe("RCQ details", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(venue).toBeFocused();
+  });
+
+  for (const [from, to] of [
+    [1280, 600],
+    [600, 1280],
+  ] as const) {
+    test(`focus returns to the venue button shown after a resize from ${from}px to ${to}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: from, height: 800 });
+      await openAt(page, "2026-12-08");
+      await venueButton(page, KNIGHTS).click();
+      await expect(details(page)).toBeVisible();
+      await page.setViewportSize({ width: to, height: 800 });
+      await expect(
+        page.locator(to < 768 ? "[data-slot=drawer-popup]" : "[data-slot=dialog-content]"),
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(details(page)).toBeHidden();
+      // The button that opened it is hidden now; its twin at this width takes focus.
+      await expect(venueButton(page, KNIGHTS)).toBeFocused();
+    });
+  }
+
+  test("focus goes to Select events when the open RCQ has become past", async ({ page }) => {
+    // One minute before Norman Cards' day ends in Oklahoma (CST, UTC-6). A fixed time rather than
+    // an installed clock, whose held timers stop the Dialog from closing.
+    await page.clock.setFixedTime(new Date("2027-02-14T05:59:00Z"));
+    await page.goto("./fixture/");
+    await venueButton(page, "Norman Cards, Sat, Feb 13, 2027").click();
+    await expect(details(page)).toHaveAccessibleName("Norman Cards");
+    // Midnight passes while the details are open; the close re-renders the page at the new minute.
+    await page.clock.setFixedTime(new Date("2027-02-14T06:01:00Z"));
+    await page.keyboard.press("Escape");
+    await expect(details(page)).toBeHidden();
+    await expect(page.getByRole("button", { name: /^Norman Cards,/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Select events" })).toBeFocused();
   });
 
   test("a Drawer at 767px and a Dialog at 768px", async ({ page }) => {

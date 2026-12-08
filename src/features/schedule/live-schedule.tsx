@@ -27,9 +27,9 @@ export function LiveSchedule({ schedule, builtAt }: { schedule: Schedule; builtA
   const [shown, setShown] = useState<ShownDetails | null>(null);
   const behaviour: RowBehaviour = selection.selecting
     ? { status: "selecting", isSelected: selection.isSelected, onToggle: selection.toggle }
-    : { status: "browsing", onOpen: (rcq, opener) => setShown({ rcq, opener, open: true }) };
+    : { status: "browsing", onOpen: (rcq) => setShown({ rcq, status: "open" }) };
   const closeDetails = () =>
-    setShown((current) => (current === null ? null : { ...current, open: false }));
+    setShown((current) => (current === null ? null : { ...current, status: "closing" }));
   return (
     <>
       <ScheduleBar selection={selection} canSelect={upcoming.length > 0} />

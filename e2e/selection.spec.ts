@@ -237,14 +237,39 @@ for (const width of [1280, 390]) {
   });
 }
 
-for (const width of [320, 767, 1099]) {
-  test(`the bar keeps its height in both states at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
+const barHeight = async (page: Page) => (await bar(page).boundingBox())?.height;
+
+/** Nothing in the bar or on the page is wider than the viewport. */
+const fitsWidth = (page: Page) =>
+  page.evaluate(() => {
+    const inner = document.querySelector("[data-testid=schedule-bar] > div");
+    return (
+      document.documentElement.scrollWidth <= innerWidth &&
+      inner !== null &&
+      inner.scrollWidth <= inner.clientWidth
+    );
+  });
+
+for (const width of [320, 360, 390, 767, 1099]) {
+  test(`the bar is one row tall in both states at ${width}px, as at 1280px`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
     await openAt(page, "2026-12-08");
-    const idle = await bar(page).boundingBox();
+    const wide = await barHeight(page);
+    await page.setViewportSize({ width, height: 900 });
+    expect(await barHeight(page)).toBe(wide);
     await selectEvents(page).click();
     await page.getByRole("button", { name: "Select all" }).click();
     await expect(page.getByRole("button", { name: "Deselect all" })).toBeVisible();
-    expect(await bar(page).boundingBox()).toEqual(idle);
+    expect(await barHeight(page)).toBe(wide);
+    expect(await fitsWidth(page)).toBe(true);
+    // A two-digit count, written in place: the real schedule has fewer RCQs.
+    await page.getByText("3 selected").evaluate((count) => {
+      count.textContent = "12 selected";
+    });
+    expect(await barHeight(page)).toBe(wide);
+    expect(await fitsWidth(page)).toBe(true);
+    for (const name of ["Deselect all", "Export selected", "Exit"]) {
+      await expectTargetSize(page.getByRole("button", { name }));
+    }
   });
 }

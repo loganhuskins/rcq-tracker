@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import {
   Dialog,
   DialogClose,
@@ -16,19 +16,33 @@ import {
 } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
 import { RcqDetailsBody } from "./rcq-details-body";
+import { SELECT_EVENTS_ID, UPCOMING_HEADING_ID } from "./schedule-bar";
 import type { Rcq } from "./schedule-schema";
 import { ICON_ACTION, SURFACE } from "./surfaces";
 import { useWideViewport } from "./use-wide-viewport";
 
 /**
- * The RCQ whose details are shown, and the venue button that opened them, which gets focus back
- * on close. It stays after closing so the content does not vanish while the popup animates out.
+ * The RCQ whose details are shown. It stays while they close, so the content does not vanish
+ * while the popup animates out.
  */
-export type ShownDetails = {
-  readonly rcq: Rcq;
-  readonly opener: HTMLElement;
-  readonly open: boolean;
-};
+export type ShownDetails = { readonly rcq: Rcq; readonly status: "open" | "closing" };
+
+/**
+ * Where focus goes when the details close: the RCQ's venue button shown at the current width
+ * (the one that opened them may be hidden by a resize since), else "Select events" when the RCQ
+ * has become past, else the bar's heading.
+ */
+function focusAfterClose(rcqId: string): HTMLElement | null {
+  // In order of preference, not document order.
+  const candidates = [
+    ...document.querySelectorAll<HTMLElement>(`button[data-venue="${CSS.escape(rcqId)}"]`),
+    document.getElementById(SELECT_EVENTS_ID),
+    document.getElementById(UPCOMING_HEADING_ID),
+  ].filter((element) => element !== null);
+  return (
+    candidates.find((element) => element.checkVisibility({ visibilityProperty: true })) ?? null
+  );
+}
 
 const TITLE = "text-xl leading-tight font-extrabold wrap-break-word";
 const PLACE = "text-foreground mt-0.5 font-mono text-xs font-bold";
@@ -64,25 +78,33 @@ export function RcqDetails({
   onClose: () => void;
 }) {
   const wide = useWideViewport();
+  const closeRef = useRef<HTMLButtonElement>(null);
   if (shown === null) return null;
-  const { rcq, opener, open } = shown;
+  const { rcq, status } = shown;
+  const open = status === "open";
   const onOpenChange = (next: boolean) => {
     if (!next) onClose();
+  };
+  // Focus moves once the popup has gone, after any re-render its closing caused (an RCQ that
+  // became past meanwhile has left the list by then).
+  const onOpenChangeComplete = (next: boolean) => {
+    if (!next) focusAfterClose(rcq.id)?.focus();
   };
   const place = `${rcq.city}, ${rcq.state}`;
   if (wide) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
         <DialogContent
           showCloseButton={false}
-          finalFocus={() => opener}
+          initialFocus={closeRef}
+          finalFocus={false}
           className={cn(SURFACE, "overflow-hidden p-0 sm:max-w-lg")}
         >
           <DetailsHeader
             title={<DialogTitle className={TITLE}>{rcq.venue}</DialogTitle>}
             place={<DialogDescription className={PLACE}>{place}</DialogDescription>}
             close={
-              <DialogClose className={ICON_ACTION} aria-label={CLOSE_LABEL}>
+              <DialogClose ref={closeRef} className={ICON_ACTION} aria-label={CLOSE_LABEL}>
                 <X aria-hidden />
               </DialogClose>
             }
@@ -93,16 +115,17 @@ export function RcqDetails({
     );
   }
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
+    <Drawer open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
       <DrawerContent
-        finalFocus={() => opener}
+        initialFocus={closeRef}
+        finalFocus={false}
         className="border-border data-[swipe-direction=down]:border-t-2"
       >
         <DetailsHeader
           title={<DrawerTitle className={TITLE}>{rcq.venue}</DrawerTitle>}
           place={<DrawerDescription className={PLACE}>{place}</DrawerDescription>}
           close={
-            <DrawerClose className={ICON_ACTION} aria-label={CLOSE_LABEL}>
+            <DrawerClose ref={closeRef} className={ICON_ACTION} aria-label={CLOSE_LABEL}>
               <X aria-hidden />
             </DrawerClose>
           }

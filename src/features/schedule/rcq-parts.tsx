@@ -6,10 +6,10 @@ import { localDateTime } from "./local-time";
 import type { Rcq } from "./schedule-schema";
 
 /**
- * Opens an RCQ's details; the row or card around it calls the same callback. `opener` is the
- * venue button, which gets focus back when the details close.
+ * Opens an RCQ's details; the row or card around it calls the same callback. On close, focus
+ * goes to the venue button marked with the RCQ's id that is shown at the time.
  */
-type OpenRcq = (rcq: Rcq, opener: HTMLElement) => void;
+type OpenRcq = (rcq: Rcq) => void;
 
 /** What a row or card does: open the RCQ's details, or, while selecting, toggle its checkbox. */
 export type RowBehaviour =
@@ -24,14 +24,12 @@ export function isRowSelected(rcq: Rcq, behaviour: RowBehaviour): boolean {
   return behaviour.status === "selecting" && behaviour.isSelected(rcq);
 }
 
-/** A click on a table row away from its controls: open the details from the row's venue button, or toggle. */
-export function activateRow(rcq: Rcq, behaviour: RowBehaviour, row: HTMLElement): void {
+/** A click on a table row away from its controls: open the details, or toggle the checkbox. */
+export function activateRow(rcq: Rcq, behaviour: RowBehaviour): void {
   switch (behaviour.status) {
-    case "browsing": {
-      const opener = row.querySelector<HTMLButtonElement>("button[data-venue]");
-      if (opener !== null) behaviour.onOpen(rcq, opener);
+    case "browsing":
+      behaviour.onOpen(rcq);
       return;
-    }
     case "selecting":
       behaviour.onToggle(rcq);
       return;
@@ -75,7 +73,7 @@ function VenueButton({
   return (
     <button
       type="button"
-      data-venue
+      data-venue={rcq.id}
       className={cn(
         "focus-visible:ring-ring block cursor-pointer rounded-sm text-left text-sm font-bold wrap-break-word whitespace-normal outline-none focus-visible:ring-3",
         stretched && "after:absolute after:inset-0",
@@ -83,7 +81,7 @@ function VenueButton({
       aria-label={`${rcq.venue}, ${formatDate(rcq.date)}`}
       onClick={(event) => {
         event.stopPropagation();
-        onOpen(rcq, event.currentTarget);
+        onOpen(rcq);
       }}
     >
       {rcq.venue}
