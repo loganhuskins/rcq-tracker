@@ -1,0 +1,249 @@
+import { z } from "zod";
+
+/** The timezone an RCQ uses unless its entry names another, and the one Rounds and National events are dated in. */
+export const defaultTimeZone = "America/Chicago";
+
+const formats = ["Standard", "Pioneer", "Modern", "Limited", "Team Limited"] as const;
+
+const isoDate = z.string().refine((value) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}, "must be a real calendar date like 2026-12-12");
+
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "must be a time like 13:00");
+
+/** Only the canonical IANA name: `america/chicago`, `US/Central` and `EST` resolve to another name. */
+const timeZone = z.string().refine((value) => {
+  try {
+    return (
+      new Intl.DateTimeFormat("en-US", { timeZone: value }).resolvedOptions().timeZone === value
+    );
+  } catch {
+    return false;
+  }
+}, "must be a canonical IANA timezone like America/Chicago");
+
+const text = z.string().trim().min(1, "must not be empty");
+const webLink = z.url({ protocol: /^https?$/ });
+const fee = z
+  .number()
+  .nonnegative()
+  .refine((value) => Math.round(value * 100) / 100 === value, "must have at most two decimals");
+
+const roundSchema = z
+  .strictObject({
+    id: text,
+    label: text,
+    startDate: isoDate,
+    endDate: isoDate,
+    /** Ids of the RCs this Round's Invites are for. */
+    feeds: z.array(text),
+  })
+  .superRefine((round, context) => {
+    if (round.endDate < round.startDate) {
+      context.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "must not be before startDate",
+      });
+    }
+  });
+
+const rcqSchema = z
+  .strictObject({
+    id: text,
+    round: text,
+    date: isoDate,
+    startTime: clockTime,
+    endTime: clockTime.optional(),
+    timezone: timeZone.default(defaultTimeZone),
+    venue: text,
+    city: text,
+    state: text,
+    address: text,
+    format: z.enum(formats),
+    fee: fee.optional(),
+    /** 1, or 2 only when confirmed. */
+    invites: z.union([z.literal(1), z.literal(2)]),
+    link: webLink.optional(),
+  })
+  .superRefine((rcq, context) => {
+    if (rcq.endTime !== undefined && rcq.endTime <= rcq.startTime) {
+      context.addIssue({
+        code: "custom",
+        path: ["endTime"],
+        message: "must be after startTime",
+      });
+    }
+  });
+
+/** An RC or a Spotlight. A Spotlight's name is its `subtitle`. */
+const nationalEventSchema = z
+  .strictObject({
+    id: text,
+    title: text,
+    subtitle: text.optional(),
+    venue: text.optional(),
+    format: z.enum(formats).optional(),
+    firstDay: isoDate,
+    lastDay: isoDate,
+    link: webLink.optional(),
+  })
+  .superRefine((event, context) => {
+    if (event.lastDay < event.firstDay) {
+      context.addIssue({
+        code: "custom",
+        path: ["lastDay"],
+        message: "must not be before firstDay",
+      });
+    }
+  });
+
+export type Round = z.infer<typeof roundSchema>;
+export type Rcq = z.infer<typeof rcqSchema>;
+export type NationalEvent = z.infer<typeof nationalEventSchema>;
+
+export type Schedule = {
+  readonly rounds: readonly Round[];
+  readonly rcs: readonly NationalEvent[];
+  readonly spotlights: readonly NationalEvent[];
+  readonly rcqs: readonly Rcq[];
+};
+
+type ParseResult =
+  | { readonly ok: true; readonly data: Schedule }
+  | { readonly ok: false; readonly message: string };
+
+const rawScheduleSchema = z.object({
+  rounds: z.array(z.unknown()),
+  rcs: z.array(z.unknown()),
+  spotlights: z.array(z.unknown()),
+  rcqs: z.array(z.unknown()),
+});
+
+const idOnly = z.object({ id: z.string() });
+
+function entryName(kind: string, raw: unknown, index: number): string {
+  const found = idOnly.safeParse(raw);
+  return found.success ? `${kind} "${found.data.id}"` : `${kind} #${index}`;
+}
+
+type ParsedEntries<Output> = {
+  readonly values: Output[];
+  readonly problems: string[];
+  /** Ids of entries that failed, so references to them are not reported a second time. */
+  readonly invalidIds: Set<string>;
+};
+
+/** Parse every entry of one list; collect messages naming the bad entries. */
+function parseEntries<Output>(
+  kind: string,
+  entries: readonly unknown[],
+  schema: z.ZodType<Output>,
+): ParsedEntries<Output> {
+  const result: ParsedEntries<Output> = { values: [], problems: [], invalidIds: new Set() };
+  entries.forEach((raw, index) => {
+    const parsed = schema.safeParse(raw);
+    if (parsed.success) {
+      result.values.push(parsed.data);
+      return;
+    }
+    const found = idOnly.safeParse(raw);
+    if (found.success) result.invalidIds.add(found.data.id);
+    for (const issue of parsed.error.issues) {
+      const field = issue.path.length === 0 ? "" : `${issue.path.join(".")} `;
+      result.problems.push(`${entryName(kind, raw, index)}: ${field}${issue.message}`);
+    }
+  });
+  return result;
+}
+
+function duplicateIdProblems(data: Schedule): string[] {
+  const problems: string[] = [];
+  const roundIds = new Set<string>();
+  for (const round of data.rounds) {
+    if (roundIds.has(round.id)) problems.push(`round "${round.id}": id is used by another round`);
+    roundIds.add(round.id);
+  }
+  const owners = new Map<string, string>();
+  const listed = [
+    ...data.rcs.map((event) => ({ kind: "rc", id: event.id })),
+    ...data.spotlights.map((event) => ({ kind: "spotlight", id: event.id })),
+    ...data.rcqs.map((rcq) => ({ kind: "rcq", id: rcq.id })),
+  ];
+  for (const { kind, id } of listed) {
+    const owner = owners.get(id);
+    if (owner === undefined) {
+      owners.set(id, kind);
+    } else {
+      problems.push(`${kind} "${id}": id is already used by ${owner} "${id}"`);
+    }
+  }
+  return problems;
+}
+
+function rcqRoundProblems(data: Schedule, invalidRoundIds: Set<string>): string[] {
+  const problems: string[] = [];
+  for (const rcq of data.rcqs) {
+    const round = data.rounds.find((candidate) => candidate.id === rcq.round);
+    if (round === undefined) {
+      if (!invalidRoundIds.has(rcq.round)) {
+        problems.push(`rcq "${rcq.id}": round "${rcq.round}" does not exist`);
+      }
+    } else if (rcq.date < round.startDate || rcq.date > round.endDate) {
+      problems.push(
+        `rcq "${rcq.id}": date ${rcq.date} is outside round "${round.id}" (${round.startDate} to ${round.endDate})`,
+      );
+    }
+  }
+  return problems;
+}
+
+function feedProblems(data: Schedule, invalidRcIds: Set<string>): string[] {
+  const rcIds = new Set(data.rcs.map((event) => event.id));
+  const fedBy = new Map<string, string[]>();
+  const problems: string[] = [];
+  for (const round of data.rounds) {
+    for (const feed of new Set(round.feeds)) {
+      fedBy.set(feed, [...(fedBy.get(feed) ?? []), round.id]);
+      if (!rcIds.has(feed) && !invalidRcIds.has(feed)) {
+        problems.push(`round "${round.id}": feeds "${feed}", which is not a listed RC`);
+      }
+    }
+  }
+  for (const [rcId, roundIds] of fedBy) {
+    if (roundIds.length > 1 && rcIds.has(rcId)) {
+      problems.push(`rc "${rcId}": fed by more than one round (${roundIds.join(", ")})`);
+    }
+  }
+  return problems;
+}
+
+/** Validate untrusted schedule data; a failure names each bad entry. */
+export function parseScheduleData(raw: unknown): ParseResult {
+  const shape = rawScheduleSchema.safeParse(raw);
+  if (!shape.success) {
+    return { ok: false, message: `schedule data has the wrong shape: ${shape.error.message}` };
+  }
+  const rounds = parseEntries("round", shape.data.rounds, roundSchema);
+  const rcs = parseEntries("rc", shape.data.rcs, nationalEventSchema);
+  const spotlights = parseEntries("spotlight", shape.data.spotlights, nationalEventSchema);
+  const rcqs = parseEntries("rcq", shape.data.rcqs, rcqSchema);
+  const data: Schedule = {
+    rounds: rounds.values,
+    rcs: rcs.values,
+    spotlights: spotlights.values,
+    rcqs: rcqs.values,
+  };
+  const problems = [
+    ...rounds.problems,
+    ...rcs.problems,
+    ...spotlights.problems,
+    ...rcqs.problems,
+    ...duplicateIdProblems(data),
+    ...rcqRoundProblems(data, rounds.invalidIds),
+    ...feedProblems(data, rcs.invalidIds),
+  ];
+  return problems.length === 0 ? { ok: true, data } : { ok: false, message: problems.join("\n") };
+}
