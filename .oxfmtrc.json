@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "sortTailwindcss": { "functions": ["cn", "cva"] },
+  "ignorePatterns": [
+    "scripts/worktree-new",
+    ".next/**",
+    ".next-e2e/**",
+    "out/**",
+    "next-env.d.ts",
+    ".claude/worktrees/**"
+  ]
+}

@@ -1,0 +1,34 @@
+node_modules/
+dist/
+coverage/
+.next/
+.next-e2e/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+
+# Runtime data and SQLite files
+/data/
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*-wal
+*-shm
+
+# Test output
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Feature worktrees (see AGENTS.md#worktrees)
+.claude/worktrees/

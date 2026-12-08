@@ -1,0 +1,25 @@
+# BuildKit reads this file for deploy/Dockerfile; the build context is the repo root.
+# Keep credentials, runtime data and dev artefacts out of the build context.
+.git
+.claude
+.codex
+node_modules
+.next
+.next-e2e
+out
+data
+test-results
+playwright-report
+blob-report
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+*.sqlite
+*.sqlite3
+*.db
+*-wal
+*-shm
+deploy

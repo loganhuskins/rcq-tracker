@@ -1,0 +1,4 @@
+
+## GitHub Pages
+
+Every green push to `main` deploys the export to GitHub Pages through the `deploy-pages` job in `.github/workflows/ci.yml`. Setup never publishes, pushes or changes repository settings; the one-time steps are yours, listed in `docs/development/github-pages.md`: set the Pages source to GitHub Actions and, for a custom domain, add the domain and its DNS record.

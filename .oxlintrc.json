@@ -1,0 +1,50 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "react", "jsx-a11y", "nextjs"],
+  "categories": { "correctness": "error", "suspicious": "warn" },
+  "options": { "typeAware": true },
+  "env": { "browser": true, "node": true },
+  "ignorePatterns": [
+    ".next/**",
+    ".next-e2e/**",
+    "out/**",
+    "build/**",
+    "coverage/**",
+    "next-env.d.ts",
+    ".claude/**",
+    // Linted once copied into a Static App, where its imports resolve (`pnpm test:setup`).
+    "src/setup/static/**"
+  ],
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/hooks": "off",
+    "react/exhaustive-effect-dependencies": "off",
+    "react/rules-of-hooks": "error",
+    "react-hooks/exhaustive-deps": "error",
+    "react/display-name": "error",
+    "react/no-unescaped-entities": "error",
+    "import/no-anonymous-default-export": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/require-await": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/restrict-plus-operands": "error",
+    "typescript/no-deprecated": "error",
+    "import/no-unassigned-import": "off",
+    "unicorn/no-unnecessary-await": "off"
+  },
+  "overrides": [
+    {
+      // Next.js requires Server Actions to be async even when they never await.
+      "files": ["**/actions.ts"],
+      "rules": { "typescript/require-await": "off" }
+    }
+  ]
+}

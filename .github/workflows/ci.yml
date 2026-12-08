@@ -1,0 +1,156 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push cancels the older run on any ref but main. Runs on main queue instead, so a started
+# publish is never cut off halfway; a queued run that a newer one replaces loses nothing, because
+# the release plan reads every PR merged since the latest tag.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # An App generated from the Template must run `pnpm init:project <name>`. Skipped in the
+      # Template itself. Two files legitimately hold the name: the rename script's constant and
+      # this step. See "Creating an App" in README.md.
+      - name: Fail if the Template name is left over
+        if: github.event.repository.name != 'typescript-app-template'
+        run: |
+          if git grep -n -I -F typescript-app-template -- . ':!src/lib/init-project.ts' ':!.github/workflows/ci.yml'; then
+            echo "::error::The Template name is still present. Run 'pnpm init:project <name>' and commit the result."
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Playwright browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Install Playwright system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+
+      # The same gate as local work, so CI cannot drift from package.json.
+      - run: pnpm check:full
+        env:
+          CI: "true"
+
+      # Runs even when the job passes: a test that fails and then passes on retry still leaves a
+      # trace worth reading. Uploads nothing when no e2e test failed.
+      - name: Upload e2e failure traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures
+          path: |
+            test-results/**/trace.zip
+            test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Template only, and not part of `pnpm check:full`, which every App runs: sets up a fresh copy
+  # of HEAD for each Profile and runs that App's own check:full.
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # Only the Template lacks config/setup.json; setup writes it into every App.
+      - name: Detect the Template
+        id: state
+        run: |
+          if [ -f config/setup.json ]; then echo "template=false" >> "$GITHUB_OUTPUT"; else echo "template=true" >> "$GITHUB_OUTPUT"; fi
+
+      - if: steps.state.outputs.template == 'true'
+        uses: pnpm/action-setup@v4
+
+      - if: steps.state.outputs.template == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - if: steps.state.outputs.template == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browser
+        if: steps.state.outputs.template == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - if: steps.state.outputs.template == 'true'
+        run: pnpm test:setup
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the Docker image
+        run: docker build --file deploy/Dockerfile --tag app-ci .
+
+  # Creates or resets the triage and release:* labels, which a template does not copy into a new
+  # App. The list is the single source of truth. See "Labels" in docs/development/releasing.md.
+  labels:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Create or reset each label
+        run: |
+          while IFS='|' read -r name color description; do
+            gh label create "$name" --force --color "$color" --description "$description" < /dev/null
+          done <<'EOF'
+          needs-triage|D93F0B|Maintainer needs to evaluate this issue
+          needs-info|FBCA04|Waiting on reporter for more information
+          ready-for-agent|0E8A16|Fully specified, ready for an AFK agent
+          ready-for-human|1D76DB|Requires human implementation
+          wontfix|FFFFFF|Will not be actioned
+          release:patch|C2E0C6|Release a patch version on merge
+          release:minor|5319E7|Release a minor version on merge
+          release:major|B60205|Release a major version on merge
+          EOF
+
+  # Every green push to main publishes sha-<short>, and a Release when a merged PR carries a
+  # release:* label. See docs/development/releasing.md.
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, docker]
+    permissions:
+      contents: write
+      packages: write
+      pull-requests: read
+    uses: ./.github/workflows/release.yml

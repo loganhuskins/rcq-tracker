@@ -1,0 +1,8 @@
+{
+  "$schema": "../node_modules/fallow/schema.json",
+  "entry": ["scripts/e2e-server.ts", "scripts/worktree-ports.ts"],
+  "ignorePatterns": [".claude/**", "src/setup/static/**"],
+  "ignoreExports": [{ "file": "src/components/ui/**", "exports": ["*"] }],
+  "ignoreDependencies": ["lucide-react", "shadcn"],
+  "health": { "maxCrap": 0 }
+}

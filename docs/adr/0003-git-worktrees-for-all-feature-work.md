@@ -1,0 +1,3 @@
+# Git worktrees for all feature work
+
+All implementation happens in one git worktree per issue, under `.claude/worktrees/<issue>-<slug>`, so the Integration checkout stays on a clean `main` and several agents can work in parallel. Each worktree is isolated without coordination: its database files live inside its own folder, and `scripts/worktree-new` writes fixed dev and e2e ports, derived from the worktree's path, into its `.env.local`. Cleanup uses git's own safeguards (`git worktree remove` refuses a dirty worktree, `git branch -d` refuses an unmerged branch), which is why PRs merge with merge commits rather than squashes.
