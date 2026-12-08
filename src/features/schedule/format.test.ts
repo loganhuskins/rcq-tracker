@@ -5,6 +5,7 @@ import {
   formatDateRange,
   formatFee,
   formatTime,
+  mapsEmbedLink,
   mapsSearchLink,
 } from "./format";
 
@@ -61,6 +62,14 @@ describe("mapsSearchLink", () => {
     );
     expect(mapsSearchLink("Games & Co", "1 Main St #2")).toBe(
       "https://www.google.com/maps/search/?api=1&query=Games%20%26%20Co%2C%201%20Main%20St%20%232",
+    );
+  });
+});
+
+describe("mapsEmbedLink", () => {
+  it("embeds a Google Maps frame of the venue at its address, with no key", () => {
+    expect(mapsEmbedLink("Games & Co", "1 Main St #2")).toBe(
+      "https://www.google.com/maps?q=Games%20%26%20Co%2C%201%20Main%20St%20%232&output=embed",
     );
   });
 });

@@ -8,7 +8,7 @@ function sample(
   venue: string,
   city: string,
   format: Rcq["format"],
-  invites: Rcq["invites"],
+  premium: boolean,
 ): Rcq {
   return {
     id,
@@ -21,23 +21,26 @@ function sample(
     state: "OK",
     address: `1 Main St, ${city}, OK`,
     format,
-    invites,
+    premium,
   };
 }
 
-/** Three early in Round 3 (past by mid-January) and four later (upcoming), listed out of order. */
+/**
+ * Three early in Round 3 (past by mid-January) and four later (upcoming), listed out of order; at
+ * Premium stores and not, and in every format.
+ */
 const sampleRcqs: readonly Rcq[] = [
-  sample("sample-later-3", "2027-03-06", "Card Kingdom OKC", "Oklahoma City", "Limited", 1),
-  sample("sample-early-1", "2026-12-12", "Tulsa Games", "Tulsa", "Standard", 1),
+  sample("sample-later-3", "2027-03-06", "Card Kingdom OKC", "Oklahoma City", "Limited", false),
+  sample("sample-early-1", "2026-12-12", "Tulsa Games", "Tulsa", "Standard", false),
   // The one sample with a fee in cents and an event link, for the details.
   {
-    ...sample("sample-later-1", "2027-02-13", "Norman Cards", "Norman", "Pioneer", 2),
+    ...sample("sample-later-1", "2027-02-13", "Norman Cards", "Norman", "Pioneer", true),
     fee: 25.5,
     link: "https://example.com/norman-cards-rcq",
   },
-  sample("sample-early-3", "2027-01-09", "Edmond Dice", "Edmond", "Modern", 1),
-  sample("sample-later-2", "2027-02-27", "Moore Hobby", "Moore", "Standard", 1),
-  sample("sample-early-2", "2026-12-19", "Stillwater Gaming", "Stillwater", "Limited", 2),
+  sample("sample-early-3", "2027-01-09", "Edmond Dice", "Edmond", "Modern", false),
+  sample("sample-later-2", "2027-02-27", "Moore Hobby", "Moore", "Standard", false),
+  sample("sample-early-2", "2026-12-19", "Stillwater Gaming", "Stillwater", "Limited", true),
   // A long venue name, so tests see the table and cards wrap it instead of overflowing.
   sample(
     "sample-later-4",
@@ -45,7 +48,7 @@ const sampleRcqs: readonly Rcq[] = [
     "Hidden Dragon Games & Collectibles of Oklahoma City",
     "Oklahoma City",
     "Team Limited",
-    2,
+    true,
   ),
 ];
 
@@ -84,7 +87,7 @@ function listed(
     address,
     format: "Standard",
     ...(fee === undefined ? {} : { fee }),
-    invites: 1,
+    premium: false,
   };
 }
 

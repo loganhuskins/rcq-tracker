@@ -19,8 +19,12 @@ The earliest Round that has not ended, which may not have started yet; the only 
 _Avoid_: Active round, current round
 
 **Invite**:
-A place at a Regional Championship earned at an RCQ. An RCQ awards one, or two when that is confirmed. Official sources call it a qualification.
+A place at a Regional Championship earned at an RCQ. The schedule does not list how many an RCQ awards. Official sources call it a qualification.
 _Avoid_: Qualification, slot
+
+**Premium store**:
+A store Wizards marks as WPN Premium (the `isPremium` flag of its Wizards event locator record). The schedule shows a badge on an RCQ held at one; it says nothing about how many Invites the RCQ awards.
+_Avoid_: Legendary store, premium venue
 
 **Regional Championship (RC)**:
 A US tournament that Invites lead to.

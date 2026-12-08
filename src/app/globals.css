@@ -72,6 +72,82 @@
   --shadow-opacity: var(--shadow-opacity);
   --color-shadow-color: var(--shadow-color);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-format-standard: var(--format-standard);
+  --color-format-standard-foreground: var(--format-standard-foreground);
+  --color-format-pioneer: var(--format-pioneer);
+  --color-format-pioneer-foreground: var(--format-pioneer-foreground);
+  --color-format-modern: var(--format-modern);
+  --color-format-modern-foreground: var(--format-modern-foreground);
+  --color-format-limited: var(--format-limited);
+  --color-format-limited-foreground: var(--format-limited-foreground);
+  --color-format-team-limited: var(--format-team-limited);
+  --color-format-team-limited-foreground: var(--format-team-limited-foreground);
+  --color-premium: var(--premium);
+  --color-premium-foreground: var(--premium-foreground);
+  --color-selected: var(--selected);
+  --color-selected-hover: var(--selected-hover);
+  --color-rc-band: var(--rc-band);
+  --color-rc-band-foreground: var(--rc-band-foreground);
+  --color-spotlight-band: var(--spotlight-band);
+  --color-spotlight-band-foreground: var(--spotlight-band-foreground);
+}
+
+/* The page's own colours, each a theme colour or a tint of one on the cream background; text on
+   each passes 4.5:1 (checked by e2e/colour.spec.ts). A format's badge is the same in the RCQ list,
+   the details and the national cards. */
+:root {
+  --format-standard: var(--secondary);
+  --format-standard-foreground: var(--foreground);
+  --format-pioneer: color-mix(in oklch, var(--secondary) 35%, var(--background));
+  --format-pioneer-foreground: var(--foreground);
+  --format-modern: var(--foreground);
+  --format-modern-foreground: var(--background);
+  --format-limited: var(--card);
+  --format-limited-foreground: var(--foreground);
+  --format-team-limited: color-mix(in oklch, var(--destructive) 35%, var(--background));
+  --format-team-limited-foreground: var(--foreground);
+  /* Green is the positive accent: a Premium store, a selected row, the RC band. */
+  --premium: var(--chart-2);
+  --premium-foreground: var(--foreground);
+  --selected: color-mix(in oklch, var(--chart-2) 30%, var(--background));
+  --selected-hover: color-mix(in oklch, var(--chart-2) 45%, var(--background));
+  --rc-band: var(--chart-2);
+  --rc-band-foreground: var(--foreground);
+  --spotlight-band: color-mix(in oklch, var(--destructive) 35%, var(--background));
+  --spotlight-band-foreground: var(--foreground);
+  /* A control's focus ring: the theme's purple on the page, black on a coloured band, where the
+     purple would not stand out (a band sets it through the BAND classes). */
+  --press-ring: var(--ring);
+}
+
+/* Unused today (there is no dark toggle), but kept coherent: the tokens above follow the dark
+   theme's own colours, and the two that stay bright green keep dark text. */
+.dark {
+  --premium-foreground: oklch(0 0 0);
+  --rc-band-foreground: oklch(0 0 0);
+}
+
+/* The one press treatment of every button and button-like link: the theme's border and hard
+   shadow at rest; hover moves it a pixel into its shadow, a press all the way. Only translate and
+   the shadow move, so nothing around it shifts; colours change too, never visibility. The focus
+   ring is drawn above the shadow. A disabled control is flat and muted, with its border kept. */
+@utility press {
+  @apply border-border border-2 shadow-[4px_4px_0_0_var(--color-border)] transition-[translate,box-shadow,background-color,color] duration-100 ease-out outline-none focus-visible:ring-3 focus-visible:ring-(--press-ring);
+  &:hover:not(:disabled) {
+    @apply translate-x-px translate-y-px shadow-[3px_3px_0_0_var(--color-border)];
+  }
+  &:active:not(:disabled) {
+    @apply translate-x-1 translate-y-1 shadow-none;
+  }
+  &:disabled {
+    @apply bg-muted text-muted-foreground cursor-not-allowed shadow-none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:hover:not(:disabled),
+    &:active:not(:disabled) {
+      translate: none;
+    }
+  }
 }
 
 /* The theme's values. This block must stay outside any @layer: it overrides the self-referencing

@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { openAt, rcqRows } from "./schedule-page";
+import { expect, openAt, rcqRows, test } from "./schedule-page";
 
 test("the page renders and every asset loads from the export", async ({ page, baseURL }) => {
   const failed: string[] = [];
@@ -49,8 +48,9 @@ test("the theme's light tokens and fonts are applied", async ({ page }) => {
       context.fillRect(0, 0, 1, 1);
       return [...context.getImageData(0, 0, 1, 1).data];
     };
-    // A national section's Card: the RCQ card's header band runs to its edges, so it has no padding.
+    // A national section's Card, whose header band runs to its edges like the RCQ card's.
     const card = document.querySelector("[data-testid=national-column] [data-slot=card]");
+    const band = card?.querySelector("[data-testid=national-band]");
     return {
       background: pixel(root.getPropertyValue("--background")),
       expectedBackground: pixel("oklch(0.9559 0.0146 102.4588)"),
@@ -59,6 +59,7 @@ test("the theme's light tokens and fonts are applied", async ({ page }) => {
       radius: root.getPropertyValue("--radius").trim(),
       cardShadow: getComputedStyle(card ?? document.body).boxShadow,
       cardPadding: getComputedStyle(card ?? document.body).paddingTop,
+      bandPadding: getComputedStyle(band ?? document.body).paddingLeft,
       hasDark: [...document.styleSheets].some((sheet) =>
         [...sheet.cssRules].some(
           (rule) =>
@@ -82,7 +83,8 @@ test("the theme's light tokens and fonts are applied", async ({ page }) => {
   expect(theme.radius).toBe("2rem");
   // Read from a painted Card, so this proves the utilities resolve through the theme.
   expect(theme.cardShadow).toContain("rgb(0, 0, 0) 4px 4px 0px 0px, rgb(0, 0, 0) 4px 1px 2px -1px");
-  expect(theme.cardPadding).toBe("20px");
+  expect(theme.cardPadding).toBe("0px");
+  expect(theme.bandPadding).toBe("20px");
   expect(theme.bodySize).toBe("16px");
   expect(theme.tracking).toBe("-0.16px");
   expect(theme.monoLoaded).toBe(true);

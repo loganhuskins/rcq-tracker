@@ -64,6 +64,8 @@ const venueSchema = z.strictObject({
   state: text,
   address: text,
   timezone: timeZone.default(defaultTimeZone),
+  /** A Premium store: only as the store's Wizards event locator record or the owner states it. */
+  premium: z.boolean().default(false),
 });
 
 /** An RCQ as the data file lists it: its venue is a venue id, and the venue's details are not repeated. */
@@ -78,9 +80,10 @@ const listedRcqSchema = z
     venue: entryId,
     format: z.enum(formats),
     fee: fee.optional(),
-    /** 1, or 2 only when confirmed. */
-    invites: z.union([z.literal(1), z.literal(2)]),
     link: webLink.optional(),
+    // Never valid here; named so the message says where the fact goes instead.
+    premium: z.never({ error: "belongs on the venue, not the RCQ" }).optional(),
+    invites: z.never({ error: "is no longer recorded; mark the venue premium instead" }).optional(),
   })
   .superRefine((rcq, context) => {
     if (rcq.endTime !== undefined && rcq.endTime <= rcq.startTime) {
@@ -116,9 +119,10 @@ const nationalEventSchema = z
 
 export type Round = z.infer<typeof roundSchema>;
 type Venue = z.infer<typeof venueSchema>;
-type ListedRcq = z.infer<typeof listedRcqSchema>;
-/** An RCQ with its venue filled in: `venue` is the venue's name. */
-export type Rcq = ListedRcq & Pick<Venue, "city" | "state" | "address" | "timezone">;
+/** An RCQ as listed, without the two names the schema only keeps to reject them. */
+type ListedRcq = Omit<z.infer<typeof listedRcqSchema>, "premium" | "invites">;
+/** An RCQ with its venue filled in: `venue` is the venue's name; `premium` marks a Premium store. */
+export type Rcq = ListedRcq & Pick<Venue, "city" | "state" | "address" | "timezone" | "premium">;
 export type NationalEvent = z.infer<typeof nationalEventSchema>;
 
 export type Schedule = {
@@ -223,8 +227,8 @@ function resolveVenues(
   for (const rcq of listed) {
     const venue = venues.find((candidate) => candidate.id === rcq.venue);
     if (venue !== undefined) {
-      const { city, state, address, timezone } = venue;
-      resolved.rcqs.push({ ...rcq, venue: venue.name, city, state, address, timezone });
+      const { city, state, address, timezone, premium } = venue;
+      resolved.rcqs.push({ ...rcq, venue: venue.name, city, state, address, timezone, premium });
     } else if (!invalidVenueIds.has(rcq.venue)) {
       resolved.problems.push(`rcq "${rcq.id}": venue "${rcq.venue}" is not a listed venue`);
     }

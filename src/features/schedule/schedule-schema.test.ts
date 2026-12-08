@@ -21,7 +21,6 @@ const rcq = {
   startTime: "13:00",
   venue: "mana-refuge",
   format: "Standard",
-  invites: 1,
 };
 const venue = {
   id: "mana-refuge",
@@ -96,7 +95,6 @@ describe("field validation", () => {
     ["a bad date", { date: "2026-02-30" }, "date"],
     ["a malformed date", { date: "12/19/2026" }, "date"],
     ["a bad time", { startTime: "25:00" }, "startTime"],
-    ["invites of 3", { invites: 3 }, "invites"],
     ["a negative fee", { fee: -1 }, "fee"],
     ["a fee with three decimals", { fee: 12.345 }, "fee"],
     ["an end time before the start", { endTime: "12:00" }, "endTime"],
@@ -278,8 +276,31 @@ describe("venues", () => {
       timezone: "America/Denver",
       format: "Standard",
       fee: 25,
-      invites: 1,
+      premium: false,
     });
+  });
+
+  it("marks an RCQ at a premium venue as at a Premium store", () => {
+    const result = parseScheduleData(data({ venue: { premium: true } }));
+    expect(result.ok && result.data.rcqs[0]?.premium).toBe(true);
+  });
+
+  it("rejects a premium flag that is not true or false", () => {
+    const lines = problemsOf(data({ venue: { premium: "yes" } }));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.startsWith(`${venueName}: premium `)).toBe(true);
+  });
+
+  it("rejects invites on an RCQ, which the data no longer lists, pointing at the venue", () => {
+    expect(problemsOf(data({ rcq: { invites: 2 } }))).toEqual([
+      `${rcqName}: invites is no longer recorded; mark the venue premium instead`,
+    ]);
+  });
+
+  it("rejects premium on an RCQ: it belongs on the venue", () => {
+    expect(problemsOf(data({ rcq: { premium: true } }))).toEqual([
+      `${rcqName}: premium belongs on the venue, not the RCQ`,
+    ]);
   });
 
   it("rejects an RCQ naming a venue that is not listed", () => {

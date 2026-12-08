@@ -3,8 +3,8 @@ import { LiveSchedule } from "./live-schedule";
 import type { Schedule } from "./schedule-schema";
 
 /**
- * The whole page for a schedule: header, the "Upcoming RCQs" bar, the schedule columns and the
- * footer. Only the bar and the columns run in the browser; `builtAt` is the instant the page is
+ * The whole page for a schedule: header, the schedule columns and the footer. Only the
+ * columns run in the browser; `builtAt` is the instant the page is
  * prerendered.
  */
 export function ScheduleView({ schedule, builtAt }: { schedule: Schedule; builtAt: number }) {

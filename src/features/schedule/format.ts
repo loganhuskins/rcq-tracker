@@ -37,6 +37,11 @@ export function mapsSearchLink(venue: string, address: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue}, ${address}`)}`;
 }
 
+/** A keyless Google Maps frame of a venue at its address. */
+export function mapsEmbedLink(venue: string, address: string): string {
+  return `https://www.google.com/maps?q=${encodeURIComponent(`${venue}, ${address}`)}&output=embed`;
+}
+
 /** "4 RCs", "1 event": a disclosure's count. */
 export function formatCount(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;

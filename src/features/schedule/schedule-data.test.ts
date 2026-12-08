@@ -53,7 +53,7 @@ describe("the schedule data", () => {
       id: "5oz-knights-2026-12-13",
       state: "OK",
       address: "121 W. Main St., Hinton, OK 73047",
-      invites: 1,
+      premium: false,
       timezone: "America/Chicago",
     });
     expect(hinton?.fee).toBeUndefined();
@@ -76,20 +76,31 @@ describe("the schedule data", () => {
       ["round-3", "2027-02-20", "12:00", "Nevermore Books", "Standard"],
     ]);
     expect(
-      realSchedule.rcqs.map((rcq) => [rcq.id, rcq.fee, rcq.invites, rcq.timezone, rcq.link]),
+      realSchedule.rcqs.map((rcq) => [rcq.id, rcq.fee, rcq.premium, rcq.timezone, rcq.link]),
     ).toEqual([
-      ["2d6-games-2026-12-12", 28, 1, "America/Chicago", undefined],
-      ["5oz-knights-2026-12-13", undefined, 1, "America/Chicago", undefined],
-      ["oinkers-island-2026-12-13", 60, 1, "America/Chicago", undefined],
-      ["mana-refuge-2026-12-19", 25, 1, "America/Chicago", undefined],
-      ["nevermore-books-2026-12-19", 15, 1, "America/Chicago", undefined],
-      ["mana-refuge-2027-01-16", 25, 1, "America/Chicago", undefined],
-      ["nevermore-books-2027-01-16", 15, 1, "America/Chicago", undefined],
-      ["oinkers-island-2027-01-17", undefined, 1, "America/Chicago", undefined],
-      ["oinkers-island-2027-01-31", 60, 1, "America/Chicago", undefined],
-      ["mana-refuge-2027-02-20", 50, 1, "America/Chicago", undefined],
-      ["nevermore-books-2027-02-20", 15, 1, "America/Chicago", undefined],
+      ["2d6-games-2026-12-12", 28, false, "America/Chicago", undefined],
+      ["5oz-knights-2026-12-13", undefined, false, "America/Chicago", undefined],
+      ["oinkers-island-2026-12-13", 60, true, "America/Chicago", undefined],
+      ["mana-refuge-2026-12-19", 25, false, "America/Chicago", undefined],
+      ["nevermore-books-2026-12-19", 15, false, "America/Chicago", undefined],
+      ["mana-refuge-2027-01-16", 25, false, "America/Chicago", undefined],
+      ["nevermore-books-2027-01-16", 15, false, "America/Chicago", undefined],
+      ["oinkers-island-2027-01-17", undefined, true, "America/Chicago", undefined],
+      ["oinkers-island-2027-01-31", 60, true, "America/Chicago", undefined],
+      ["mana-refuge-2027-02-20", 50, false, "America/Chicago", undefined],
+      ["nevermore-books-2027-02-20", 15, false, "America/Chicago", undefined],
     ]);
+  });
+
+  it("marks DZ Comics and Oinkers Island, and only them, as Premium stores", () => {
+    const premium = new Set(realSchedule.rcqs.filter((rcq) => rcq.premium).map((rcq) => rcq.venue));
+    // DZ Comics has no RCQ listed yet, so its flag is read from the data file.
+    expect(premium).toEqual(new Set(["Oinkers Island"]));
+    const source = readFileSync(new URL("./schedule-data.ts", import.meta.url), "utf8");
+    const flagged = [...source.matchAll(/id: "([a-z0-9-]+)",[^}]*?premium: true/g)].map(
+      (match) => match[1],
+    );
+    expect(flagged).toEqual(["dz-comics", "oinkers-island"]);
   });
 
   it("states each venue's address once", () => {

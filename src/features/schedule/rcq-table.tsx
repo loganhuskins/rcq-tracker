@@ -11,24 +11,38 @@ import {
   activateRow,
   isRowSelected,
   RcqDate,
+  RcqLeading,
   RcqPlace,
   RcqTime,
   RcqTrailing,
   RcqVenue,
   type RowBehaviour,
 } from "./rcq-parts";
-import { FormatBadge, TwoInvitesBadge } from "./schedule-badges";
+import { FormatBadge, PremiumBadge } from "./schedule-badges";
 import type { Rcq } from "./schedule-schema";
 
-const HEADINGS = ["Date & time", "Venue & city", "Format", "Invites"];
+const HEADINGS = ["Date & time", "Venue & city", "Format"];
+
+/**
+ * The edge column: the checkboxes lead while selecting and the chevrons trail while browsing.
+ * It is 60px wide in both places (16px of padding on the outer side of the 44px square), so the
+ * other columns keep their widths and a wrapped venue name keeps its lines.
+ */
+const EDGE_COLUMN = "w-15";
 
 /** Upcoming RCQs as a table, from 768px up. */
 export function RcqTable({ rcqs, behaviour }: { rcqs: readonly Rcq[]; behaviour: RowBehaviour }) {
+  const selecting = behaviour.status === "selecting";
   return (
     <div className="hidden md:block">
       <Table>
         <TableHeader>
           <TableRow className="border-border border-b-2 hover:bg-transparent">
+            {selecting ? (
+              <TableHead className={EDGE_COLUMN}>
+                <span className="sr-only">Select</span>
+              </TableHead>
+            ) : null}
             {HEADINGS.map((label) => (
               <TableHead
                 key={label}
@@ -37,11 +51,11 @@ export function RcqTable({ rcqs, behaviour }: { rcqs: readonly Rcq[]; behaviour:
                 {label}
               </TableHead>
             ))}
-            <TableHead className="w-15">
-              <span className="sr-only">
-                {behaviour.status === "selecting" ? "Select" : "Details"}
-              </span>
-            </TableHead>
+            {selecting ? null : (
+              <TableHead className={EDGE_COLUMN}>
+                <span className="sr-only">Details</span>
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -52,9 +66,14 @@ export function RcqTable({ rcqs, behaviour }: { rcqs: readonly Rcq[]; behaviour:
               onClick={() => activateRow(rcq, behaviour)}
               className={cn(
                 "border-border/15 hover:bg-muted cursor-pointer",
-                isRowSelected(rcq, behaviour) && "bg-secondary/25 hover:bg-secondary/35",
+                isRowSelected(rcq, behaviour) && "bg-selected hover:bg-selected-hover",
               )}
             >
+              {selecting ? (
+                <TableCell className="py-0 pr-0 pl-4">
+                  <RcqLeading rcq={rcq} behaviour={behaviour} />
+                </TableCell>
+              ) : null}
               <TableCell className="px-4 py-2.5 font-mono text-xs">
                 <div className="font-bold">
                   <RcqDate rcq={rcq} />
@@ -67,16 +86,21 @@ export function RcqTable({ rcqs, behaviour }: { rcqs: readonly Rcq[]; behaviour:
               <TableCell className="w-full px-4 py-2.5 whitespace-normal">
                 <RcqVenue rcq={rcq} behaviour={behaviour} />
                 <RcqPlace rcq={rcq} />
+                {/* A property of the venue, so under it rather than in a column of its own. */}
+                {rcq.premium ? (
+                  <div className="mt-1.5">
+                    <PremiumBadge />
+                  </div>
+                ) : null}
               </TableCell>
               <TableCell className="px-4 py-2.5">
                 <FormatBadge format={rcq.format} />
               </TableCell>
-              <TableCell className="px-4 py-2.5">
-                <TwoInvitesBadge invites={rcq.invites} />
-              </TableCell>
-              <TableCell className="py-0 pr-2 pl-0 text-right">
-                <RcqTrailing rcq={rcq} behaviour={behaviour} />
-              </TableCell>
+              {selecting ? null : (
+                <TableCell className="py-0 pr-4 pl-0 text-right">
+                  <RcqTrailing behaviour={behaviour} />
+                </TableCell>
+              )}
             </TableRow>
           ))}
         </TableBody>

@@ -16,21 +16,26 @@ import {
 } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
 import { RcqDetailsBody } from "./rcq-details-body";
-import { SELECT_EVENTS_ID, UPCOMING_HEADING_ID } from "./schedule-bar";
+import type { OpenedBy } from "./rcq-parts";
+import { SELECT_EVENTS_ID, UPCOMING_HEADING_ID } from "./rcq-toolbar";
 import type { Rcq } from "./schedule-schema";
 import { ICON_ACTION, SURFACE } from "./surfaces";
 import { useWideViewport } from "./use-wide-viewport";
 
 /**
- * The RCQ whose details are shown. It stays while they close, so the content does not vanish
- * while the popup animates out.
+ * The RCQ whose details are shown, and how they were opened. It stays while they close, so the
+ * content does not vanish while the popup animates out.
  */
-export type ShownDetails = { readonly rcq: Rcq; readonly status: "open" | "closing" };
+export type ShownDetails = {
+  readonly rcq: Rcq;
+  readonly openedBy: OpenedBy;
+  readonly status: "open" | "closing";
+};
 
 /**
  * Where focus goes when the details close: the RCQ's venue button shown at the current width
  * (the one that opened them may be hidden by a resize since), else "Select events" when the RCQ
- * has become past, else the bar's heading.
+ * has become past, else the list's heading.
  */
 function focusAfterClose(rcqId: string): HTMLElement | null {
   // In order of preference, not document order.
@@ -59,7 +64,7 @@ function DetailsHeader({
   close: ReactNode;
 }) {
   return (
-    <div className="border-border bg-secondary text-secondary-foreground flex items-start justify-between gap-3 border-b-2 py-4 pr-4 pl-5">
+    <div className="border-border bg-secondary text-secondary-foreground flex items-start justify-between gap-3 border-b-2 py-4 pr-4 pl-5 [--press-ring:var(--foreground)]">
       <div className="min-w-0 text-left">
         {title}
         {place}
@@ -79,8 +84,12 @@ export function RcqDetails({
 }) {
   const wide = useWideViewport();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
   if (shown === null) return null;
-  const { rcq, status } = shown;
+  const { rcq, openedBy, status } = shown;
+  // A keyboard open starts on the close button, with its ring; a pointer open starts on the popup
+  // itself, so no ring shows on a button nobody aimed at. Tab still reaches the close button first.
+  const initialFocus = () => (openedBy === "keyboard" ? closeRef.current : popupRef.current);
   const open = status === "open";
   const onOpenChange = (next: boolean) => {
     if (!next) onClose();
@@ -95,10 +104,14 @@ export function RcqDetails({
     return (
       <Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
         <DialogContent
+          ref={popupRef}
           showCloseButton={false}
-          initialFocus={closeRef}
+          initialFocus={initialFocus}
           finalFocus={false}
-          className={cn(SURFACE, "overflow-hidden p-0 sm:max-w-lg")}
+          className={cn(
+            SURFACE,
+            "max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden p-0 sm:max-w-lg",
+          )}
         >
           <DetailsHeader
             title={<DialogTitle className={TITLE}>{rcq.venue}</DialogTitle>}
@@ -117,7 +130,8 @@ export function RcqDetails({
   return (
     <Drawer open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
       <DrawerContent
-        initialFocus={closeRef}
+        ref={popupRef}
+        initialFocus={initialFocus}
         finalFocus={false}
         className="border-border data-[swipe-direction=down]:border-t-2"
       >
