@@ -1,6 +1,12 @@
 {
   "$schema": "../node_modules/fallow/schema.json",
-  "entry": ["scripts/e2e-server.ts", "scripts/preview.ts", "scripts/worktree-ports.ts"],
+  "entry": [
+    "scripts/e2e-server.ts",
+    "scripts/preview.ts",
+    "scripts/worktree-ports.ts",
+    "scripts/check-export.ts",
+    "src/app/**/page.fixture.tsx"
+  ],
   "ignorePatterns": [".claude/**", "out/**"],
   "ignoreExports": [{ "file": "src/components/ui/**", "exports": ["*"] }],
   "ignoreDependencies": ["lucide-react", "shadcn"],

@@ -27,6 +27,11 @@ export function formatTime(time: string, date: string, timeZone: string): string
   return `${clock} ${timeZoneAbbreviation(date, time, timeZone)}`;
 }
 
+/** "4 RCs", "1 event": a disclosure's count. */
+export function formatCount(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
 /** "Jan 22–24, 2027", "Jan 30 – Feb 2, 2027", "Dec 30, 2026 – Jan 2, 2027". */
 export function formatDateRange(firstDay: string, lastDay: string): string {
   const first = dateParts(firstDay);

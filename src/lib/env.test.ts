@@ -13,7 +13,7 @@ describe("loadConfig", () => {
   it("needs no variables and falls back to the default ports", () => {
     expect(loadConfig({})).toEqual({
       ok: true,
-      config: { port: 3000, e2ePort: 3100, basePath: "" },
+      config: { port: 3000, e2ePort: 3100, basePath: "", fixtureRoute: false },
     });
   });
 
@@ -28,7 +28,7 @@ describe("parseEnv", () => {
   it("reads provided ports", () => {
     expect(parseEnv({ PORT: "3456", E2E_PORT: "3457" })).toEqual({
       ok: true,
-      config: { port: 3456, e2ePort: 3457, basePath: "" },
+      config: { port: 3456, e2ePort: 3457, basePath: "", fixtureRoute: false },
     });
   });
 
@@ -58,6 +58,26 @@ describe("port defaults", () => {
   it("lets PORT and E2E_PORT override the given defaults", () => {
     const result = parseEnv({ PORT: "4000", E2E_PORT: "4100" }, { port: 3200, e2ePort: 3650 });
     expect(result.ok && [result.config.port, result.config.e2ePort]).toEqual([4000, 4100]);
+  });
+});
+
+describe("E2E_FIXTURE", () => {
+  it("leaves the fixture route out unless it is 1", () => {
+    expect(parseEnv({})).toMatchObject({ ok: true, config: { fixtureRoute: false } });
+    expect(parseEnv({ E2E_FIXTURE: "" })).toMatchObject({
+      ok: true,
+      config: { fixtureRoute: false },
+    });
+    expect(parseEnv({ E2E_FIXTURE: "1" })).toMatchObject({
+      ok: true,
+      config: { fixtureRoute: true },
+    });
+  });
+
+  it.each(["true", "0", "yes"])("rejects %j and names E2E_FIXTURE", (value) => {
+    const result = parseEnv({ E2E_FIXTURE: value });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.join("\n")).toContain("E2E_FIXTURE");
   });
 });
 

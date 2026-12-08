@@ -21,9 +21,9 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 - `pnpm build` writes the static export to `out/`; `pnpm preview` serves it on `PORT` with the static file server, as a host would; run it after `pnpm build`. `pnpm test:e2e` builds a fresh export and runs the browser tests against it with the same server, so no Next.js server runs.
 - Mutating scripts are named apart from checks: `format`, `lint:fix`.
 - Run tools through their scripts, which carry the config paths (`config/`).
-- Env is parsed only in `src/lib/env.ts`; `.env.example` lists every variable, and the scripts load an optional `.env.local`. The variables are `PORT` and `E2E_PORT` for local servers and `BASE_PATH`, the build-time sub-path (empty is the root; `pnpm preview` and `pnpm test:e2e` serve under it too); the export reads no environment at run time.
+- Env is parsed only in `src/lib/env.ts`; `.env.example` lists every variable, and the scripts load an optional `.env.local`. The variables are `PORT` and `E2E_PORT` for local servers and `BASE_PATH`, the build-time sub-path (empty is the root; `pnpm preview` and `pnpm test:e2e` serve under it too), and `E2E_FIXTURE`, which only the e2e server sets; the export reads no environment at run time.
 - Run Fallow after adding, moving or deleting files or exports, and fix its findings instead of ignoring them. Use ast-grep for structural search and codebase-wide rewrites instead of regex; `pnpm lint:glossary` rejects names that use a GLOSSARY.md _Avoid_ term. See `docs/development/analysis.md`.
-- e2e specs live in `e2e/`.
+- e2e specs live in `e2e/`. They set "now" with Playwright's clock. The sample RCQs are served at `/fixture/` (an empty schedule at `/fixture/empty/`) only in the e2e build: a `src/app/**/page.fixture.tsx` is a route only with `E2E_FIXTURE=1` (`pageExtensions` in `next.config.ts`), and `pnpm check:export`, part of `check:full`, fails when `out/` holds the route or a sample venue.
 
 ## Code organisation
 

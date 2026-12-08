@@ -8,7 +8,7 @@ import {
 } from "./schedule-schema";
 
 /** What the page shows for RCQs: a Displayed round with its RCQs, or no Round left. */
-type RcqSchedule =
+export type RcqSchedule =
   | {
       readonly status: "round";
       readonly round: Round;
