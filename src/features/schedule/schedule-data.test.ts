@@ -47,7 +47,7 @@ describe("the schedule data", () => {
     ]);
   });
 
-  it("lists Hinton's 5oz Knights with no fee, and the owner's two Lawton RCQs, all in Round 3", () => {
+  it("lists Hinton's 5oz Knights with no fee and the eleven Round 3 RCQs", () => {
     const hinton = realSchedule.rcqs.find((rcq) => rcq.city === "Hinton");
     expect(hinton).toMatchObject({
       id: "5oz-knights-2026-12-13",
@@ -63,22 +63,33 @@ describe("the schedule data", () => {
     expect(
       realSchedule.rcqs.map((rcq) => [rcq.round, rcq.date, rcq.startTime, rcq.venue, rcq.format]),
     ).toEqual([
+      ["round-3", "2026-12-12", "10:30", "2d6 Games", "Standard"],
       ["round-3", "2026-12-13", "13:00", "5oz Knights", "Standard"],
+      ["round-3", "2026-12-13", "10:00", "Oinkers Island", "Limited"],
       ["round-3", "2026-12-19", "13:00", "The Mana Refuge", "Standard"],
+      ["round-3", "2026-12-19", "12:00", "Nevermore Books", "Standard"],
       ["round-3", "2027-01-16", "13:00", "The Mana Refuge", "Standard"],
+      ["round-3", "2027-01-16", "12:00", "Nevermore Books", "Standard"],
+      ["round-3", "2027-01-17", "11:00", "Oinkers Island", "Standard"],
+      ["round-3", "2027-01-31", "10:00", "Oinkers Island", "Limited"],
+      ["round-3", "2027-02-20", "12:00", "The Mana Refuge", "Limited"],
+      ["round-3", "2027-02-20", "12:00", "Nevermore Books", "Standard"],
     ]);
-    for (const rcq of realSchedule.rcqs.filter((entry) => entry.city === "Lawton")) {
-      expect(rcq).toMatchObject({
-        city: "Lawton",
-        state: "OK",
-        address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
-        fee: 25,
-        invites: 1,
-        timezone: "America/Chicago",
-      });
-      expect(rcq.endTime).toBeUndefined();
-      expect(rcq.link).toBeUndefined();
-    }
+    expect(
+      realSchedule.rcqs.map((rcq) => [rcq.id, rcq.fee, rcq.invites, rcq.timezone, rcq.link]),
+    ).toEqual([
+      ["2d6-games-2026-12-12", 28, 1, "America/Chicago", undefined],
+      ["5oz-knights-2026-12-13", undefined, 1, "America/Chicago", undefined],
+      ["oinkers-island-2026-12-13", 60, 1, "America/Chicago", undefined],
+      ["mana-refuge-2026-12-19", 25, 1, "America/Chicago", undefined],
+      ["nevermore-books-2026-12-19", 15, 1, "America/Chicago", undefined],
+      ["mana-refuge-2027-01-16", 25, 1, "America/Chicago", undefined],
+      ["nevermore-books-2027-01-16", 15, 1, "America/Chicago", undefined],
+      ["oinkers-island-2027-01-17", undefined, 1, "America/Chicago", undefined],
+      ["oinkers-island-2027-01-31", 60, 1, "America/Chicago", undefined],
+      ["mana-refuge-2027-02-20", 50, 1, "America/Chicago", undefined],
+      ["nevermore-books-2027-02-20", 15, 1, "America/Chicago", undefined],
+    ]);
   });
 
   it("states each venue's address once", () => {

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openAt, rcqRows } from "./schedule-page";
 
 test("the page renders and every asset loads from the export", async ({ page, baseURL }) => {
   const failed: string[] = [];
@@ -108,4 +109,15 @@ test("national sections sit beside the RCQ column from 1100px and below it under
   const narrow = await tops(1099);
   expect(narrow.national?.x).toBe(narrow.rcq?.x);
   expect(narrow.national?.y).toBeGreaterThanOrEqual(narrow.rcq?.y ?? Infinity);
+});
+
+test("the real page lists the owner's RCQs in date order and opens one", async ({ page }) => {
+  await openAt(page, "2026-12-08", "./");
+  const dates = await rcqRows(page).evaluateAll((rows) =>
+    rows.map((row) => row.querySelector("time")?.getAttribute("datetime")?.slice(0, 10) ?? ""),
+  );
+  expect(dates.length).toBeGreaterThan(3);
+  expect(dates).toEqual(dates.toSorted());
+  await rcqRows(page).first().getByRole("button").first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
 });

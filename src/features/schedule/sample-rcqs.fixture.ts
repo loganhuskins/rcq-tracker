@@ -63,3 +63,48 @@ const sampleRcs = realSchedule.rcs.map((event) =>
 );
 
 export const sampleSchedule: Schedule = { ...realSchedule, rcs: sampleRcs, rcqs: sampleRcqs };
+
+function listed(
+  id: string,
+  date: string,
+  venue: string,
+  city: string,
+  address: string,
+  fee?: number,
+): Rcq {
+  return {
+    id,
+    round: "round-3",
+    date,
+    startTime: "13:00",
+    timezone: "America/Chicago",
+    venue,
+    city,
+    state: "OK",
+    address,
+    format: "Standard",
+    ...(fee === undefined ? {} : { fee }),
+    invites: 1,
+  };
+}
+
+const refuge = "1421 NW Great Plains Blvd, Lawton, OK 73505";
+
+/**
+ * Three fixed RCQs (the first three the site listed) with the real Rounds and national events:
+ * what the page tests read, so adding real RCQs changes no test of the page.
+ */
+export const snapshotSchedule: Schedule = {
+  ...realSchedule,
+  rcqs: [
+    listed(
+      "5oz-knights-2026-12-13",
+      "2026-12-13",
+      "5oz Knights",
+      "Hinton",
+      "121 W. Main St., Hinton, OK 73047",
+    ),
+    listed("mana-refuge-2026-12-19", "2026-12-19", "The Mana Refuge", "Lawton", refuge, 25),
+    listed("mana-refuge-2027-01-16", "2027-01-16", "The Mana Refuge", "Lawton", refuge, 25),
+  ],
+};
