@@ -29,7 +29,7 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 
 - The root holds only files a tool requires there. A new tool config goes in `config/` when its CLI accepts a path; editor-discovered configs (`.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `playwright.config.ts`) stay at the root.
 - `src/` holds the App code and `config/` holds tool config (`.fallowrc.json`, `ast-grep/`).
-- `src/app/` routes and layouts. Every page is prerendered at build time, so a route needs no server: no route handlers, Server Actions or dynamic rendering. Server Components by default; Client Components only for interaction (`counter.tsx`).
+- `src/app/` routes and layouts. Every page is prerendered at build time, so a route needs no server: no route handlers, Server Actions or dynamic rendering. Server Components by default; Client Components only for interaction.
 - `src/components/ui/` shadcn/ui components; `src/lib/` shared helpers.
 - A feature lives in its own folder. A directory exists only when something lives in it.
 
