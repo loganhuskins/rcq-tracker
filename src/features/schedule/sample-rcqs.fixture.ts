@@ -29,7 +29,12 @@ function sample(
 const sampleRcqs: readonly Rcq[] = [
   sample("sample-later-3", "2027-03-06", "Card Kingdom OKC", "Oklahoma City", "Limited", 1),
   sample("sample-early-1", "2026-12-12", "Tulsa Games", "Tulsa", "Standard", 1),
-  sample("sample-later-1", "2027-02-13", "Norman Cards", "Norman", "Pioneer", 2),
+  // The one sample with a fee in cents and an event link, for the details.
+  {
+    ...sample("sample-later-1", "2027-02-13", "Norman Cards", "Norman", "Pioneer", 2),
+    fee: 25.5,
+    link: "https://example.com/norman-cards-rcq",
+  },
   sample("sample-early-3", "2027-01-09", "Edmond Dice", "Edmond", "Modern", 1),
   sample("sample-later-2", "2027-02-27", "Moore Hobby", "Moore", "Standard", 1),
   sample("sample-early-2", "2026-12-19", "Stillwater Gaming", "Stillwater", "Limited", 2),
@@ -44,4 +49,17 @@ const sampleRcqs: readonly Rcq[] = [
   ),
 ];
 
-export const sampleSchedule: Schedule = { ...realSchedule, rcqs: sampleRcqs };
+/** The real RCs, with Pittsburgh's information link left out so tests see an RC without one. */
+const sampleRcs = realSchedule.rcs.map((event) =>
+  event.id === "pittsburgh"
+    ? {
+        id: event.id,
+        title: event.title,
+        ...(event.venue === undefined ? {} : { venue: event.venue }),
+        firstDay: event.firstDay,
+        lastDay: event.lastDay,
+      }
+    : event,
+);
+
+export const sampleSchedule: Schedule = { ...realSchedule, rcs: sampleRcs, rcqs: sampleRcqs };

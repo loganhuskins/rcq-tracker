@@ -1,18 +1,67 @@
 import { ChevronRight } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { formatDate, formatTime } from "./format";
 import { localDateTime } from "./local-time";
 import type { Rcq } from "./schedule-schema";
 
-/** Opens an RCQ's details; the row or card around it calls the same callback. */
-export type OpenRcq = (rcqId: string) => void;
+/**
+ * Opens an RCQ's details; the row or card around it calls the same callback. On close, focus
+ * goes to the venue button marked with the RCQ's id that is shown at the time.
+ */
+type OpenRcq = (rcq: Rcq) => void;
+
+/** What a row or card does: open the RCQ's details, or, while selecting, toggle its checkbox. */
+export type RowBehaviour =
+  | { readonly status: "browsing"; readonly onOpen: OpenRcq }
+  | {
+      readonly status: "selecting";
+      readonly isSelected: (rcq: Rcq) => boolean;
+      readonly onToggle: (rcq: Rcq) => void;
+    };
+
+export function isRowSelected(rcq: Rcq, behaviour: RowBehaviour): boolean {
+  return behaviour.status === "selecting" && behaviour.isSelected(rcq);
+}
+
+/** A click on a table row away from its controls: open the details, or toggle the checkbox. */
+export function activateRow(rcq: Rcq, behaviour: RowBehaviour): void {
+  switch (behaviour.status) {
+    case "browsing":
+      behaviour.onOpen(rcq);
+      return;
+    case "selecting":
+      behaviour.onToggle(rcq);
+      return;
+    default: {
+      const unreachable: never = behaviour;
+      return unreachable;
+    }
+  }
+}
+
+/** The venue: its real button while browsing, plain text while selecting. */
+export function RcqVenue({
+  rcq,
+  behaviour,
+  stretched = false,
+}: {
+  rcq: Rcq;
+  behaviour: RowBehaviour;
+  stretched?: boolean;
+}) {
+  if (behaviour.status === "selecting") {
+    return <div className="text-sm font-bold wrap-break-word whitespace-normal">{rcq.venue}</div>;
+  }
+  return <VenueButton rcq={rcq} onOpen={behaviour.onOpen} stretched={stretched} />;
+}
 
 /**
  * The venue name as the RCQ's real button; a long name wraps. It stops the click so a clickable
  * row does not open twice; `stretched` spreads its hit area over the nearest positioned ancestor
  * instead.
  */
-export function VenueButton({
+function VenueButton({
   rcq,
   onOpen,
   stretched = false,
@@ -24,6 +73,7 @@ export function VenueButton({
   return (
     <button
       type="button"
+      data-venue={rcq.id}
       className={cn(
         "focus-visible:ring-ring block cursor-pointer rounded-sm text-left text-sm font-bold wrap-break-word whitespace-normal outline-none focus-visible:ring-3",
         stretched && "after:absolute after:inset-0",
@@ -31,7 +81,7 @@ export function VenueButton({
       aria-label={`${rcq.venue}, ${formatDate(rcq.date)}`}
       onClick={(event) => {
         event.stopPropagation();
-        onOpen(rcq.id);
+        onOpen(rcq);
       }}
     >
       {rcq.venue}
@@ -67,18 +117,45 @@ export function RcqPlace({ rcq }: { rcq: Rcq }) {
   );
 }
 
+const TRAILING = "inline-grid size-11 shrink-0 place-items-center";
+
 /**
- * The fixed 44px trailing space, so a row never shifts when its content changes. It stacks above
- * a stretched venue button but lets clicks through, so the chevron opens the RCQ; a control placed
- * here later (the selection checkbox) takes clicks back with `pointer-events-auto`.
+ * The fixed 44px trailing space, so a row never shifts when its content changes: the chevron
+ * while browsing, the checkbox while selecting. The chevron stacks above a stretched venue button
+ * but lets clicks through, so it opens the RCQ. On a card (`stretched`) the checkbox's hit area
+ * spreads over the whole card, so a click anywhere on it is a click on the checkbox; in a table
+ * row it is 44px and the row's own click toggles it.
  */
-export function TrailingChevron() {
+export function RcqTrailing({
+  rcq,
+  behaviour,
+  stretched = false,
+}: {
+  rcq: Rcq;
+  behaviour: RowBehaviour;
+  stretched?: boolean;
+}) {
+  if (behaviour.status === "browsing") {
+    return (
+      <span data-testid="trailing" className={cn(TRAILING, "pointer-events-none relative z-10")}>
+        <ChevronRight aria-hidden className="size-5" />
+      </span>
+    );
+  }
   return (
-    <span
-      data-testid="trailing"
-      className="pointer-events-none relative z-10 inline-grid size-11 shrink-0 place-items-center"
-    >
-      <ChevronRight aria-hidden className="size-5" />
+    <span data-testid="trailing" className={cn(TRAILING, !stretched && "relative")}>
+      <Checkbox
+        checked={behaviour.isSelected(rcq)}
+        onCheckedChange={() => behaviour.onToggle(rcq)}
+        // The row toggles on its own click; this click has toggled already.
+        onClick={(event) => event.stopPropagation()}
+        aria-label={`Select ${rcq.venue}, ${formatDate(rcq.date)}`}
+        className={cn(
+          "border-border bg-input data-checked:border-border focus-visible:border-border focus-visible:ring-ring size-5 cursor-pointer rounded-[6px] border-2",
+          // Outside a 2px border, -14px makes a 44px hit area around the 20px box.
+          stretched ? "static after:inset-0" : "after:-inset-3.5",
+        )}
+      />
     </span>
   );
 }

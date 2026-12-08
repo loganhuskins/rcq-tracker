@@ -4,7 +4,8 @@ import type { Schedule } from "./schedule-schema";
 
 /**
  * The whole page for a schedule: header, the "Upcoming RCQs" bar, the schedule columns and the
- * footer. Only the columns run in the browser; `builtAt` is the instant the page is prerendered.
+ * footer. Only the bar and the columns run in the browser; `builtAt` is the instant the page is
+ * prerendered.
  */
 export function ScheduleView({ schedule, builtAt }: { schedule: Schedule; builtAt: number }) {
   return (
@@ -19,14 +20,7 @@ export function ScheduleView({ schedule, builtAt }: { schedule: Schedule; builtA
       </header>
 
       <main className="flex-1">
-        <div className="border-border bg-card border-b-2">
-          <div className="mx-auto flex min-h-11 max-w-7xl items-center px-4 py-2 md:px-8">
-            <h2 className="text-base font-extrabold">Upcoming RCQs</h2>
-          </div>
-        </div>
-        <div className="wide:grid-cols-12 wide:p-8 mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 p-4 md:p-6">
-          <LiveSchedule schedule={schedule} builtAt={builtAt} />
-        </div>
+        <LiveSchedule schedule={schedule} builtAt={builtAt} />
       </main>
 
       <footer className="border-border bg-card text-muted-foreground border-t-2 px-4 py-5 text-xs md:px-8">

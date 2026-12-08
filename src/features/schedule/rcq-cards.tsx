@@ -1,39 +1,45 @@
+import { cn } from "@/lib/utils";
 import {
+  isRowSelected,
   RcqDate,
   RcqPlace,
   RcqTime,
-  TrailingChevron,
-  VenueButton,
-  type OpenRcq,
+  RcqTrailing,
+  RcqVenue,
+  type RowBehaviour,
 } from "./rcq-parts";
 import { FormatBadge, TwoInvitesBadge } from "./schedule-badges";
 import type { Rcq } from "./schedule-schema";
 
 /**
- * Upcoming RCQs as stacked cards, below 768px. The venue button stretches over its card, so a
- * click anywhere on the card is a click on that real button.
+ * Upcoming RCQs as stacked cards, below 768px. The card's one control (the venue button, or the
+ * checkbox while selecting) stretches over it, so a click anywhere on the card is a click on
+ * that real control.
  */
-export function RcqCards({ rcqs, onOpen }: { rcqs: readonly Rcq[]; onOpen: OpenRcq }) {
+export function RcqCards({ rcqs, behaviour }: { rcqs: readonly Rcq[]; behaviour: RowBehaviour }) {
   return (
     <ul className="divide-border/15 divide-y md:hidden">
       {rcqs.map((rcq) => (
         <li
           key={rcq.id}
           data-testid="rcq-row"
-          className="hover:bg-muted relative flex cursor-pointer items-center gap-2 py-3 pr-2 pl-5"
+          className={cn(
+            "hover:bg-muted relative flex cursor-pointer items-center gap-2 py-3 pr-2 pl-5",
+            isRowSelected(rcq, behaviour) && "bg-secondary/25 hover:bg-secondary/35",
+          )}
         >
           <div className="min-w-0 flex-1">
             <div className="font-mono text-xs font-bold">
               <RcqDate rcq={rcq} /> · <RcqTime rcq={rcq} />
             </div>
-            <VenueButton rcq={rcq} onOpen={onOpen} stretched />
+            <RcqVenue rcq={rcq} behaviour={behaviour} stretched />
             <RcqPlace rcq={rcq} />
             <div className="mt-2 flex items-center gap-2">
               <FormatBadge format={rcq.format} />
               <TwoInvitesBadge invites={rcq.invites} />
             </div>
           </div>
-          <TrailingChevron />
+          <RcqTrailing rcq={rcq} behaviour={behaviour} stretched />
         </li>
       ))}
     </ul>

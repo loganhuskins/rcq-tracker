@@ -1,11 +1,31 @@
 import { CalendarDays, ExternalLink } from "lucide-react";
+import { CalendarButton } from "./calendar-button";
 import { formatDateRange } from "./format";
+import { rcEntry, spotlightEntry, type CalendarEntry } from "./ics";
 import { FormatBadge } from "./schedule-badges";
 import type { NationalEvent } from "./schedule-schema";
 import { ICON_ACTION } from "./surfaces";
 
+/** Which National event a card shows: it decides the calendar entry's title. */
+export type NationalKind = "rc" | "spotlight";
+
+function calendarEntry(event: NationalEvent, kind: NationalKind): CalendarEntry {
+  switch (kind) {
+    case "rc":
+      return rcEntry(event);
+    case "spotlight":
+      return spotlightEntry(event);
+    default: {
+      const unreachable: never = kind;
+      return unreachable;
+    }
+  }
+}
+
 /** One RC or Spotlight, the same at every width. Unknown details are left out, never filled. */
-export function NationalEventCard({ event }: { event: NationalEvent }) {
+export function NationalEventCard({ event, kind }: { event: NationalEvent; kind: NationalKind }) {
+  // A Spotlight is known by its name when it has one.
+  const name = kind === "spotlight" ? (event.subtitle ?? event.title) : event.title;
   return (
     <article className="border-border bg-muted rounded-lg border-2 py-3 pr-3 pl-4">
       <div className="flex items-start gap-3">
@@ -25,8 +45,8 @@ export function NationalEventCard({ event }: { event: NationalEvent }) {
             {formatDateRange(event.firstDay, event.lastDay)}
           </p>
         </div>
-        {event.link === undefined ? null : (
-          <div className="flex shrink-0 flex-col gap-2">
+        <div className="flex shrink-0 flex-col gap-2">
+          {event.link === undefined ? null : (
             <a
               className={ICON_ACTION}
               href={event.link}
@@ -36,8 +56,9 @@ export function NationalEventCard({ event }: { event: NationalEvent }) {
             >
               <ExternalLink aria-hidden />
             </a>
-          </div>
-        )}
+          )}
+          <CalendarButton label={name} entry={calendarEntry(event, kind)} />
+        </div>
       </div>
     </article>
   );

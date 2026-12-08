@@ -1,12 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectFullRing, expectTargetSize, openAt, rcqCard, tabTo } from "./schedule-page";
 
-/** Noon in Oklahoma on the given day. The page runs the lifecycle against the browser's clock. */
-async function openAt(page: Page, day: string, path = "./"): Promise<void> {
-  await page.clock.setFixedTime(new Date(`${day}T18:00:00Z`));
-  await page.goto(path);
-}
-
-const rcqCard = (page: Page) => page.getByTestId("rcq-column");
 const rcSection = (page: Page) => page.getByRole("region", { name: "US Regional Championships" });
 const spotlightSection = (page: Page) =>
   page.getByRole("region", { name: "Magic Spotlight Series" });
@@ -27,7 +21,6 @@ test.describe("the real schedule on 2026-12-08", () => {
     await expect(shown("Hinton, OK")).toHaveCount(1);
     await expect(page.getByText("No RCQs listed yet")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Past events/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Select events" })).toHaveCount(0);
     // One-invite RCQs carry no invite badge.
     await expect(page.getByText(/invites?$/)).toHaveCount(0);
   });
@@ -100,6 +93,8 @@ test.describe("the sample fixture", () => {
       await openAt(page, "2027-01-20", "./fixture/");
       const venue = rcqCard(page).getByRole("button", { name: /^Hidden Dragon Games/ });
       await expect(venue.filter({ visible: true })).toHaveCount(1);
+      // The lifecycle has run in the browser once the build-time list gives way to Past events.
+      await expect(page.getByTestId("past-events")).toBeVisible();
       const fit = await rcqCard(page).evaluate((column) => {
         const card = column.querySelector("[data-slot=card]");
         const container = column.querySelector("[data-slot=table-container]");
@@ -343,10 +338,7 @@ test.describe("national events", () => {
       "https://scgcon.starcitygames.com/event/scg-con-st-louis-2027/",
     );
     await expect(link).toHaveAttribute("target", "_blank");
-    const box = await link.boundingBox();
-    expect(box?.width).toBeGreaterThanOrEqual(44);
-    expect(box?.height).toBeGreaterThanOrEqual(44);
-    await expect(page.getByRole("button", { name: /calendar/i })).toHaveCount(0);
+    await expectTargetSize(link);
   });
 
   test("disclosure triggers are 44px tall", async ({ page }) => {
@@ -390,8 +382,7 @@ test.describe("national events", () => {
     expect(await hitAt(chevron.x + chevron.width / 2, chevron.y + chevron.height / 2)).toBe(
       "5oz Knights, Sun, Dec 13, 2026",
     );
-    // The trailing space stacks above the stretched button, so a control placed there later
-    // (the checkbox in selection) gets its own clicks.
+    // The trailing space stacks above the stretched button.
     await expect(trailing).toHaveCSS("position", "relative");
     await expect(trailing).toHaveCSS("z-index", "10");
   });
@@ -408,32 +399,15 @@ test.describe("keyboard focus", () => {
   test("an information link's focus ring is the full-strength ring colour", async ({ page }) => {
     await openAt(page, "2026-12-08");
     const link = page.getByRole("link", { name: /^Event information for St. Louis/ });
-    for (let presses = 0; presses < 40; presses += 1) {
-      await page.keyboard.press("Tab");
-      if (await link.evaluate((element) => element === document.activeElement)) break;
-    }
-    await expect(link).toBeFocused();
-    const shadows = await link.evaluate((element) => {
-      const ring = getComputedStyle(document.documentElement).getPropertyValue("--ring");
-      const probe = document.createElement("span");
-      probe.style.color = ring;
-      document.body.append(probe);
-      const ringColour = getComputedStyle(probe).color;
-      probe.remove();
-      return { boxShadow: getComputedStyle(element).boxShadow, ringColour };
-    });
-    expect(shadows.boxShadow).toContain(`${shadows.ringColour} 0px 0px 0px 3px`);
+    await tabTo(page, link);
+    await expectFullRing(link);
   });
 
   test("the Past events trigger shows a focus indicator inside its card", async ({ page }) => {
     await openAt(page, "2027-01-20", "./fixture/");
     const trigger = page.getByRole("button", { name: "Past events" });
     await expect(trigger).toBeVisible();
-    for (let presses = 0; presses < 40; presses += 1) {
-      await page.keyboard.press("Tab");
-      if (await trigger.evaluate((element) => element === document.activeElement)) break;
-    }
-    await expect(trigger).toBeFocused();
+    await tabTo(page, trigger);
     const indicator = await trigger.evaluate((element) => {
       const card = element.closest("[data-slot=card]");
       const painted = [element, ...element.querySelectorAll("*")].find((candidate) => {

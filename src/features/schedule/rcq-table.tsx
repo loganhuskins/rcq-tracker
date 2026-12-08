@@ -6,13 +6,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import {
+  activateRow,
+  isRowSelected,
   RcqDate,
   RcqPlace,
   RcqTime,
-  TrailingChevron,
-  VenueButton,
-  type OpenRcq,
+  RcqTrailing,
+  RcqVenue,
+  type RowBehaviour,
 } from "./rcq-parts";
 import { FormatBadge, TwoInvitesBadge } from "./schedule-badges";
 import type { Rcq } from "./schedule-schema";
@@ -20,7 +23,7 @@ import type { Rcq } from "./schedule-schema";
 const HEADINGS = ["Date & time", "Venue & city", "Format", "Invites"];
 
 /** Upcoming RCQs as a table, from 768px up. */
-export function RcqTable({ rcqs, onOpen }: { rcqs: readonly Rcq[]; onOpen: OpenRcq }) {
+export function RcqTable({ rcqs, behaviour }: { rcqs: readonly Rcq[]; behaviour: RowBehaviour }) {
   return (
     <div className="hidden md:block">
       <Table>
@@ -35,7 +38,9 @@ export function RcqTable({ rcqs, onOpen }: { rcqs: readonly Rcq[]; onOpen: OpenR
               </TableHead>
             ))}
             <TableHead className="w-15">
-              <span className="sr-only">Details</span>
+              <span className="sr-only">
+                {behaviour.status === "selecting" ? "Select" : "Details"}
+              </span>
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -44,8 +49,11 @@ export function RcqTable({ rcqs, onOpen }: { rcqs: readonly Rcq[]; onOpen: OpenR
             <TableRow
               key={rcq.id}
               data-testid="rcq-row"
-              onClick={() => onOpen(rcq.id)}
-              className="border-border/15 hover:bg-muted cursor-pointer"
+              onClick={() => activateRow(rcq, behaviour)}
+              className={cn(
+                "border-border/15 hover:bg-muted cursor-pointer",
+                isRowSelected(rcq, behaviour) && "bg-secondary/25 hover:bg-secondary/35",
+              )}
             >
               <TableCell className="px-4 py-2.5 font-mono text-xs">
                 <div className="font-bold">
@@ -57,7 +65,7 @@ export function RcqTable({ rcqs, onOpen }: { rcqs: readonly Rcq[]; onOpen: OpenR
               </TableCell>
               {/* The one cell that wraps, so a long venue name never widens the table. */}
               <TableCell className="w-full px-4 py-2.5 whitespace-normal">
-                <VenueButton rcq={rcq} onOpen={onOpen} />
+                <RcqVenue rcq={rcq} behaviour={behaviour} />
                 <RcqPlace rcq={rcq} />
               </TableCell>
               <TableCell className="px-4 py-2.5">
@@ -67,7 +75,7 @@ export function RcqTable({ rcqs, onOpen }: { rcqs: readonly Rcq[]; onOpen: OpenR
                 <TwoInvitesBadge invites={rcq.invites} />
               </TableCell>
               <TableCell className="py-0 pr-2 pl-0 text-right">
-                <TrailingChevron />
+                <RcqTrailing rcq={rcq} behaviour={behaviour} />
               </TableCell>
             </TableRow>
           ))}

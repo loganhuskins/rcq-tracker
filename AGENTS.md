@@ -32,6 +32,7 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 - `src/app/` routes and layouts. Every page is prerendered at build time, so a route needs no server: no route handlers, Server Actions or dynamic rendering. Server Components by default; Client Components only for interaction.
 - `src/components/ui/` shadcn/ui components; `src/lib/` shared helpers.
 - A feature lives in its own folder. A directory exists only when something lives in it.
+- `src/features/schedule/` is the one feature. `schedule-view.tsx` (server) is the page shell; `live-schedule.tsx` is the client root: it runs the lifecycle against the browser's clock and owns the selection (`use-selection.ts`) and the open RCQ details (`rcq-details.tsx`, a Dialog from 768px and a Drawer below). Downloads go through `calendar-download.ts`, which builds the text with `ics.ts`.
 
 ## Testing
 

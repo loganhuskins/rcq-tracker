@@ -27,6 +27,16 @@ export function formatTime(time: string, date: string, timeZone: string): string
   return `${clock} ${timeZoneAbbreviation(date, time, timeZone)}`;
 }
 
+/** "$25", "$25.50": whole dollars drop the cents. */
+export function formatFee(fee: number): string {
+  return Number.isInteger(fee) ? `$${fee}` : `$${fee.toFixed(2)}`;
+}
+
+/** A Google Maps search for a venue at its address. */
+export function mapsSearchLink(venue: string, address: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue}, ${address}`)}`;
+}
+
 /** "4 RCs", "1 event": a disclosure's count. */
 export function formatCount(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
