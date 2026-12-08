@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { realSchedule } from "./schedule-data";
 
@@ -78,5 +79,11 @@ describe("the schedule data", () => {
       expect(rcq.endTime).toBeUndefined();
       expect(rcq.link).toBeUndefined();
     }
+  });
+
+  it("states each venue's address once", () => {
+    const source = readFileSync(new URL("./schedule-data.ts", import.meta.url), "utf8");
+    expect(source.split("1421 NW Great Plains Blvd").length - 1).toBe(1);
+    expect(source.split("121 W. Main St.").length - 1).toBe(1);
   });
 });

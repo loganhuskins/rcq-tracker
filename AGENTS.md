@@ -74,6 +74,7 @@ Subagents use the role agents in `.claude/agents/` (explorer, implementer, merge
 
 ## More detail
 
+- `docs/development/adding-events.md`: adding RCQs, venues, Rounds and national events to `src/features/schedule/schedule-data.ts`, and what to confirm first. Follow it whenever the owner sends events.
 - `docs/development/coding-standards.md`: the coding standards `/code-review` checks against.
 - `docs/development/devtools-mcp.md`: DevTools MCP setup and verification.
 - `docs/development/optional-tooling.md`: when to adopt Serena, Effect, tRPC and fast-check (none is installed, ADR 0006), and turning off Next.js telemetry.
