@@ -187,12 +187,14 @@ describe("Upcoming RCQs and Past events", () => {
     }
   });
 
-  it("includes the real RCQs, upcoming on 2026-12-08", () => {
+  it("lists every real Round 3 RCQ as upcoming on 2026-12-08, in date order", () => {
     const page = lifecycle(realSchedule, new Date("2026-12-08T18:00:00Z"));
-    expect(page.rcqs.status === "round" && ids(page.rcqs.upcoming)).toEqual([
-      "5oz-knights-2026-12-13",
-      "mana-refuge-2026-12-19",
-      "mana-refuge-2027-01-16",
+    const upcoming = page.rcqs.status === "round" ? page.rcqs.upcoming : [];
+    expect(ids(upcoming)).toHaveLength(realSchedule.rcqs.length);
+    expect(upcoming.map((rcq) => rcq.date)).toEqual(upcoming.map((rcq) => rcq.date).toSorted());
+    expect(ids(upcoming).slice(0, 2)).toEqual([
+      "2d6-games-2026-12-12",
+      "oinkers-island-2026-12-13",
     ]);
   });
 
@@ -275,6 +277,9 @@ describe("the sample fixture", () => {
       .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
       .filter((file) => readFileSync(join(root, file), "utf8").includes("sample-rcqs.fixture"));
     // The route is built only with E2E_FIXTURE=1 (see `pageExtensions` in next.config.ts).
-    expect(importers).toEqual([join("app", "fixture", "page.fixture.tsx")]);
+    expect(importers.toSorted()).toEqual([
+      join("app", "fixture", "page.fixture.tsx"),
+      join("app", "fixture", "snapshot", "page.fixture.tsx"),
+    ]);
   });
 });

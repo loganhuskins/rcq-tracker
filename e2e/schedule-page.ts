@@ -1,7 +1,10 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+/** Three fixed RCQs with the real Rounds and national events: the page most tests read. */
+export const SNAPSHOT = "./fixture/snapshot/";
+
 /** Noon in Oklahoma on the given day. The page runs the lifecycle against the browser's clock. */
-export async function openAt(page: Page, day: string, path = "./"): Promise<void> {
+export async function openAt(page: Page, day: string, path = SNAPSHOT): Promise<void> {
   await page.clock.setFixedTime(new Date(`${day}T18:00:00Z`));
   await page.goto(path);
 }

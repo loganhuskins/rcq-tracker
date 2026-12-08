@@ -194,9 +194,21 @@ const rawSchedule = {
     },
   ],
   // Source (issue #3): The Mana Refuge from the owner's screenshots of the Wizards event locator;
-  // 5oz Knights' date, time and format from the owner, its address from the store's site.
+  // 5oz Knights' date, time and format from the owner, its address from the store's site; the rest
+  // from each store's Wizards event locator listings, read 2026-12-08 (issue #18). No fee where the
+  // source gives none (Oinkers Island's 2027-01-17 listing shows 0).
   // How to add one: docs/development/adding-events.md.
   rcqs: [
+    {
+      id: "2d6-games-2026-12-12",
+      round: "round-3",
+      date: "2026-12-12",
+      startTime: "10:30",
+      venue: "2d6-games",
+      format: "Standard",
+      fee: 28,
+      invites: 1,
+    },
     {
       id: "5oz-knights-2026-12-13",
       round: "round-3",
@@ -204,6 +216,16 @@ const rawSchedule = {
       startTime: "13:00",
       venue: "5oz-knights",
       format: "Standard",
+      invites: 1,
+    },
+    {
+      id: "oinkers-island-2026-12-13",
+      round: "round-3",
+      date: "2026-12-13",
+      startTime: "10:00",
+      venue: "oinkers-island",
+      format: "Limited",
+      fee: 60,
       invites: 1,
     },
     {
@@ -217,6 +239,16 @@ const rawSchedule = {
       invites: 1,
     },
     {
+      id: "nevermore-books-2026-12-19",
+      round: "round-3",
+      date: "2026-12-19",
+      startTime: "12:00",
+      venue: "nevermore-books",
+      format: "Standard",
+      fee: 15,
+      invites: 1,
+    },
+    {
       id: "mana-refuge-2027-01-16",
       round: "round-3",
       date: "2027-01-16",
@@ -224,6 +256,55 @@ const rawSchedule = {
       venue: "mana-refuge",
       format: "Standard",
       fee: 25,
+      invites: 1,
+    },
+    {
+      id: "nevermore-books-2027-01-16",
+      round: "round-3",
+      date: "2027-01-16",
+      startTime: "12:00",
+      venue: "nevermore-books",
+      format: "Standard",
+      fee: 15,
+      invites: 1,
+    },
+    {
+      id: "oinkers-island-2027-01-17",
+      round: "round-3",
+      date: "2027-01-17",
+      startTime: "11:00",
+      venue: "oinkers-island",
+      format: "Standard",
+      invites: 1,
+    },
+    {
+      id: "oinkers-island-2027-01-31",
+      round: "round-3",
+      date: "2027-01-31",
+      startTime: "10:00",
+      venue: "oinkers-island",
+      format: "Limited",
+      fee: 60,
+      invites: 1,
+    },
+    {
+      id: "mana-refuge-2027-02-20",
+      round: "round-3",
+      date: "2027-02-20",
+      startTime: "12:00",
+      venue: "mana-refuge",
+      format: "Limited",
+      fee: 50,
+      invites: 1,
+    },
+    {
+      id: "nevermore-books-2027-02-20",
+      round: "round-3",
+      date: "2027-02-20",
+      startTime: "12:00",
+      venue: "nevermore-books",
+      format: "Standard",
+      fee: 15,
       invites: 1,
     },
   ],
