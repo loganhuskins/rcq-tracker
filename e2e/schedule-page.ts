@@ -25,11 +25,17 @@ export async function tabTo(page: Page, target: Locator): Promise<void> {
   await expect(target).toBeFocused();
 }
 
-/** Every target is at least 44x44 CSS px. */
+/**
+ * Every target is at least 44x44 CSS px. Polled, since a target in a popup that zooms in is
+ * smaller until the animation ends.
+ */
 export async function expectTargetSize(target: Locator): Promise<void> {
-  const box = await target.boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(44);
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  await expect
+    .poll(async () => {
+      const box = await target.boundingBox();
+      return Math.min(box?.width ?? 0, box?.height ?? 0);
+    })
+    .toBeGreaterThanOrEqual(44);
 }
 
 /**
