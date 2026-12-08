@@ -29,14 +29,13 @@ export default function HomePage() {
         </div>
       </header>
 
-      <div className="border-border bg-card border-b-2">
-        <div className="mx-auto flex min-h-11 max-w-7xl items-center px-4 py-2 md:px-8">
-          <h2 className="text-base font-extrabold">Upcoming RCQs</h2>
+      <main className="flex-1">
+        <div className="border-border bg-card border-b-2">
+          <div className="mx-auto flex min-h-11 max-w-7xl items-center px-4 py-2 md:px-8">
+            <h2 className="text-base font-extrabold">Upcoming RCQs</h2>
+          </div>
         </div>
-      </div>
-
-      <main className="wide:p-8 mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">
-        <div className="wide:grid-cols-12 grid grid-cols-1 items-start gap-8">
+        <div className="wide:grid-cols-12 wide:p-8 mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 p-4 md:p-6">
           <div data-testid="rcq-column" className="wide:col-span-7 flex flex-col gap-6" />
           <div data-testid="national-column" className="wide:col-span-5 flex flex-col gap-8">
             <NationalSection id="rc-heading" title="US Regional Championships" />

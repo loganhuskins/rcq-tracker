@@ -34,7 +34,7 @@ test("the page renders and every asset loads from the export", async ({ page, ba
 test("the theme's light tokens and fonts are applied", async ({ page }) => {
   await page.goto("./");
   await page.evaluate(() => document.fonts.ready);
-  const theme = await page.evaluate(() => {
+  const theme = await page.evaluate(async () => {
     const root = getComputedStyle(document.documentElement);
     const mono = document.createElement("span");
     mono.className = "font-mono";
@@ -54,14 +54,24 @@ test("the theme's light tokens and fonts are applied", async ({ page }) => {
       primary: pixel(root.getPropertyValue("--primary")),
       expectedPrimary: pixel("oklch(0.6268 0.2325 303.9004)"),
       radius: root.getPropertyValue("--radius").trim(),
-      shadow: root.getPropertyValue("--shadow-2xs").trim(),
+      cardShadow: getComputedStyle(document.querySelector("[data-slot=card]") ?? document.body)
+        .boxShadow,
+      cardPadding: getComputedStyle(document.querySelector("[data-slot=card]") ?? document.body)
+        .paddingTop,
       hasDark: [...document.styleSheets].some((sheet) =>
-        [...sheet.cssRules].some((rule) => rule.cssText.includes(".dark")),
+        [...sheet.cssRules].some(
+          (rule) =>
+            rule instanceof CSSStyleRule &&
+            rule.selectorText === ".dark" &&
+            rule.style.getPropertyValue("--background") !== "",
+        ),
       ),
       isDark: document.documentElement.classList.contains("dark"),
       body: getComputedStyle(document.body).fontFamily,
       mono: getComputedStyle(mono).fontFamily,
       tracking: getComputedStyle(document.body).letterSpacing,
+      bodySize: getComputedStyle(document.body).fontSize,
+      monoLoaded: (await document.fonts.load('16px "JetBrains Mono"')).length > 0,
       fonts: [...document.fonts].filter((face) => face.status === "loaded").map((f) => f.family),
     };
   });
@@ -69,7 +79,12 @@ test("the theme's light tokens and fonts are applied", async ({ page }) => {
   expect(theme.background).toEqual(theme.expectedBackground);
   expect(theme.primary).toEqual(theme.expectedPrimary);
   expect(theme.radius).toBe("2rem");
-  expect(theme.shadow).toContain("4px 4px 0px 0px");
+  // Read from a painted Card, so this proves the utilities resolve through the theme.
+  expect(theme.cardShadow).toContain("rgb(0, 0, 0) 4px 4px 0px 0px, rgb(0, 0, 0) 4px 1px 2px -1px");
+  expect(theme.cardPadding).toBe("20px");
+  expect(theme.bodySize).toBe("16px");
+  expect(theme.tracking).toBe("-0.16px");
+  expect(theme.monoLoaded).toBe(true);
   expect(theme.hasDark).toBe(true);
   expect(theme.isDark).toBe(false);
   expect(theme.body).toMatch(/^"?Inter/);

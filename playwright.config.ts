@@ -9,7 +9,7 @@ const { e2ePort, basePath } = loaded.config;
 // The e2e server builds the export and serves it from its own port, so it can run beside
 // `pnpm dev`. Set E2E_BASE_URL to run the same suite against an already served copy of the App.
 const externalBaseUrl = process.env["E2E_BASE_URL"];
-// The base URL ends in a slash so the specs can open pages with `./` and `about/`, which stay
+// The base URL ends in a slash so the specs can open pages with `./`, which stays
 // under `BASE_PATH`; a path starting with `/` would leave it.
 const served = externalBaseUrl ?? `http://localhost:${e2ePort}${basePath}`;
 const baseURL = served.endsWith("/") ? served : `${served}/`;

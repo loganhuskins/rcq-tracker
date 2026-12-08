@@ -74,6 +74,8 @@
   --color-destructive-foreground: var(--destructive-foreground);
 }
 
+/* The theme's values. This block must stay outside any @layer: it overrides the self-referencing
+   names the theme install adds to @theme above. */
 :root {
   --background: oklch(0.9559 0.0146 102.4588);
   --foreground: oklch(0 0 0);
