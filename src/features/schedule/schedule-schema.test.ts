@@ -19,17 +19,24 @@ const rcq = {
   round: "round-3",
   date: "2026-12-19",
   startTime: "13:00",
-  venue: "The Mana Refuge",
-  city: "Lawton",
-  state: "OK",
-  address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
+  venue: "mana-refuge",
   format: "Standard",
   invites: 1,
 };
+const venue = {
+  id: "mana-refuge",
+  name: "The Mana Refuge",
+  city: "Lawton",
+  state: "OK",
+  address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
+};
+const venueName = 'venue "mana-refuge"';
 const rcqName = 'rcq "mana-refuge-2026-12-19"';
 
 type Overrides = {
   rcq?: object;
+  venue?: object;
+  extraVenues?: unknown[];
   round?: object;
   rc?: object;
   extraRounds?: object[];
@@ -42,6 +49,7 @@ function data(overrides: Overrides = {}) {
     rounds: [{ ...round, ...overrides.round }, ...(overrides.extraRounds ?? [])],
     rcs: [{ ...rc, ...overrides.rc }, ...(overrides.extraRcs ?? [])],
     spotlights: overrides.extraSpotlights ?? [],
+    venues: [{ ...venue, ...overrides.venue }, ...(overrides.extraVenues ?? [])],
     rcqs: [{ ...rcq, ...overrides.rcq }],
   };
 }
@@ -77,7 +85,7 @@ describe("parseScheduleData", () => {
   });
 
   it("trims text fields", () => {
-    const result = parseScheduleData(data({ rcq: { venue: "  The Mana Refuge  " } }));
+    const result = parseScheduleData(data({ venue: { name: "  The Mana Refuge  " } }));
     expect(result.ok && result.data.rcqs[0]?.venue).toBe("The Mana Refuge");
   });
 });
@@ -89,11 +97,6 @@ describe("field validation", () => {
     ["a malformed date", { date: "12/19/2026" }, "date"],
     ["a bad time", { startTime: "25:00" }, "startTime"],
     ["invites of 3", { invites: 3 }, "invites"],
-    ["an unknown timezone", { timezone: "Mars/Olympus" }, "timezone"],
-    ["a lower-case timezone", { timezone: "america/chicago" }, "timezone"],
-    ["a legacy timezone alias", { timezone: "US/Central" }, "timezone"],
-    ["an abbreviation as timezone", { timezone: "EST" }, "timezone"],
-    ["a blank venue", { venue: "   " }, "venue"],
     ["a negative fee", { fee: -1 }, "fee"],
     ["a fee with three decimals", { fee: 12.345 }, "fee"],
     ["an end time before the start", { endTime: "12:00" }, "endTime"],
@@ -103,6 +106,19 @@ describe("field validation", () => {
     const lines = problemsOf(data({ rcq: override }));
     expect(lines).toHaveLength(1);
     expect(lines[0]?.startsWith(`${rcqName}: ${field} `)).toBe(true);
+  });
+
+  it.each([
+    ["an unknown timezone", { timezone: "Mars/Olympus" }, "timezone"],
+    ["a lower-case timezone", { timezone: "america/chicago" }, "timezone"],
+    ["a legacy timezone alias", { timezone: "US/Central" }, "timezone"],
+    ["an abbreviation as timezone", { timezone: "EST" }, "timezone"],
+    ["a blank name", { name: "   " }, "name"],
+    ["a blank address", { address: "" }, "address"],
+  ])("rejects a venue with %s, naming the venue and the field", (_name, override, field) => {
+    const lines = problemsOf(data({ venue: override }));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.startsWith(`${venueName}: ${field} `)).toBe(true);
   });
 
   it("accepts a fee with two decimals, a zero fee, and http and https links", () => {
@@ -205,7 +221,7 @@ describe("ids and links that end up in calendar files", () => {
 
   it("names the rule in the message", () => {
     expect(problemsOf(data({ rcq: { id: "has,comma" } }))).toEqual([
-      'rcq "has,comma": id must be a lowercase slug like mana-refuge-2026-12-19',
+      'rcq "has,comma": id must be a lowercase slug: words joined by single hyphens',
     ]);
   });
 
@@ -242,5 +258,84 @@ describe("error reporting", () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]?.startsWith("rc #1: ")).toBe(true);
     expect(lines[0]).not.toMatch(/ {2}|: $/);
+  });
+});
+
+describe("venues", () => {
+  it("gives an RCQ its venue's name, city, state, address and timezone", () => {
+    const result = parseScheduleData(
+      data({ venue: { timezone: "America/Denver" }, rcq: { fee: 25 } }),
+    );
+    expect(result.ok && result.data.rcqs[0]).toEqual({
+      id: "mana-refuge-2026-12-19",
+      round: "round-3",
+      date: "2026-12-19",
+      startTime: "13:00",
+      venue: "The Mana Refuge",
+      city: "Lawton",
+      state: "OK",
+      address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
+      timezone: "America/Denver",
+      format: "Standard",
+      fee: 25,
+      invites: 1,
+    });
+  });
+
+  it("rejects an RCQ naming a venue that is not listed", () => {
+    expect(problemsOf(data({ rcq: { venue: "nowhere" } }))).toEqual([
+      `${rcqName}: venue "nowhere" is not a listed venue`,
+    ]);
+  });
+
+  it("rejects an RCQ that restates venue details", () => {
+    const lines = problemsOf(data({ rcq: { city: "Lawton" } }));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.startsWith(`${rcqName}: `)).toBe(true);
+    expect(lines[0]).toContain("city");
+  });
+
+  it("rejects two venues with the same id", () => {
+    expect(problemsOf(data({ extraVenues: [venue] }))).toEqual([
+      `${venueName}: id is used by another venue`,
+    ]);
+  });
+
+  it.each(["Mana Refuge", "mana_refuge", "mana-refuge-"])("rejects the venue id %j", (id) => {
+    const lines = problemsOf(data({ venue: { id } }));
+    expect(lines).toEqual([
+      `venue ${JSON.stringify(id)}: id must be a lowercase slug: words joined by single hyphens`,
+      `${rcqName}: venue "mana-refuge" is not a listed venue`,
+    ]);
+  });
+
+  it("reports a bad venue once, not again for the RCQs that name it", () => {
+    const lines = problemsOf(data({ venue: { state: "" } }));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.startsWith(`${venueName}: state `)).toBe(true);
+  });
+
+  it.each(["", "  mana-refuge ", "The Mana Refuge"])(
+    "rejects an RCQ whose venue is %j, not a venue id",
+    (reference) => {
+      const lines = problemsOf(data({ rcq: { venue: reference } }));
+      expect(lines).toHaveLength(1);
+      expect(lines[0]?.startsWith(`${rcqName}: venue `)).toBe(true);
+    },
+  );
+
+  it("still checks the id and Round of an RCQ whose venue is bad", () => {
+    const lines = problemsOf(
+      data({ venue: { timezone: "US/Central" }, rcq: { round: "round-9", id: "louisville" } }),
+    );
+    expect(lines).toHaveLength(3);
+    expect(lines[0]?.startsWith(`${venueName}: timezone `)).toBe(true);
+    expect(lines).toContain('rcq "louisville": id is already used by rc "louisville"');
+    expect(lines).toContain('rcq "louisville": round "round-9" does not exist');
+  });
+
+  it("accepts a venue no RCQ uses yet", () => {
+    const spare = { ...venue, id: "spare-venue", name: "Spare" };
+    expect(parseScheduleData(data({ extraVenues: [spare] })).ok).toBe(true);
   });
 });

@@ -26,7 +26,7 @@ const text = z.string().trim().min(1, "must not be empty");
 /** An id becomes part of a calendar UID, so it is a slug: lowercase words joined by single hyphens. */
 const entryId = z
   .string()
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be a lowercase slug like mana-refuge-2026-12-19");
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be a lowercase slug: words joined by single hyphens");
 /** Printable ASCII only: a link goes into a calendar file as written, so it must be percent-encoded already. */
 const webLink = z
   .string()
@@ -57,18 +57,25 @@ const roundSchema = z
     }
   });
 
-const rcqSchema = z
+const venueSchema = z.strictObject({
+  id: entryId,
+  name: text,
+  city: text,
+  state: text,
+  address: text,
+  timezone: timeZone.default(defaultTimeZone),
+});
+
+/** An RCQ as the data file lists it: its venue is a venue id, and the venue's details are not repeated. */
+const listedRcqSchema = z
   .strictObject({
     id: entryId,
     round: text,
     date: isoDate,
     startTime: clockTime,
     endTime: clockTime.optional(),
-    timezone: timeZone.default(defaultTimeZone),
-    venue: text,
-    city: text,
-    state: text,
-    address: text,
+    /** The id of a listed venue. */
+    venue: entryId,
     format: z.enum(formats),
     fee: fee.optional(),
     /** 1, or 2 only when confirmed. */
@@ -108,7 +115,10 @@ const nationalEventSchema = z
   });
 
 export type Round = z.infer<typeof roundSchema>;
-export type Rcq = z.infer<typeof rcqSchema>;
+type Venue = z.infer<typeof venueSchema>;
+type ListedRcq = z.infer<typeof listedRcqSchema>;
+/** An RCQ with its venue filled in: `venue` is the venue's name. */
+export type Rcq = ListedRcq & Pick<Venue, "city" | "state" | "address" | "timezone">;
 export type NationalEvent = z.infer<typeof nationalEventSchema>;
 
 export type Schedule = {
@@ -126,6 +136,7 @@ const rawScheduleSchema = z.object({
   rounds: z.array(z.unknown()),
   rcs: z.array(z.unknown()),
   spotlights: z.array(z.unknown()),
+  venues: z.array(z.unknown()),
   rcqs: z.array(z.unknown()),
 });
 
@@ -166,7 +177,10 @@ function parseEntries<Output>(
   return result;
 }
 
-function duplicateIdProblems(data: Schedule): string[] {
+/** The schedule before venues are filled in, so an RCQ with a bad venue is still checked. */
+type Listing = Omit<Schedule, "rcqs"> & { readonly rcqs: readonly ListedRcq[] };
+
+function duplicateIdProblems(data: Listing): string[] {
   const problems: string[] = [];
   const roundIds = new Set<string>();
   for (const round of data.rounds) {
@@ -190,7 +204,35 @@ function duplicateIdProblems(data: Schedule): string[] {
   return problems;
 }
 
-function rcqRoundProblems(data: Schedule, invalidRoundIds: Set<string>): string[] {
+type ResolvedRcqs = { readonly rcqs: Rcq[]; readonly problems: string[] };
+
+/** Fill in each RCQ's venue; an RCQ naming a venue that is not listed is a problem. */
+function resolveVenues(
+  listed: readonly ListedRcq[],
+  venues: readonly Venue[],
+  invalidVenueIds: Set<string>,
+): ResolvedRcqs {
+  const resolved: ResolvedRcqs = { rcqs: [], problems: [] };
+  const seen = new Set<string>();
+  for (const venue of venues) {
+    if (seen.has(venue.id)) {
+      resolved.problems.push(`venue "${venue.id}": id is used by another venue`);
+    }
+    seen.add(venue.id);
+  }
+  for (const rcq of listed) {
+    const venue = venues.find((candidate) => candidate.id === rcq.venue);
+    if (venue !== undefined) {
+      const { city, state, address, timezone } = venue;
+      resolved.rcqs.push({ ...rcq, venue: venue.name, city, state, address, timezone });
+    } else if (!invalidVenueIds.has(rcq.venue)) {
+      resolved.problems.push(`rcq "${rcq.id}": venue "${rcq.venue}" is not a listed venue`);
+    }
+  }
+  return resolved;
+}
+
+function rcqRoundProblems(data: Listing, invalidRoundIds: Set<string>): string[] {
   const problems: string[] = [];
   for (const rcq of data.rcqs) {
     const round = data.rounds.find((candidate) => candidate.id === rcq.round);
@@ -236,20 +278,25 @@ export function parseScheduleData(raw: unknown): ParseResult {
   const rounds = parseEntries("round", shape.data.rounds, roundSchema);
   const rcs = parseEntries("rc", shape.data.rcs, nationalEventSchema);
   const spotlights = parseEntries("spotlight", shape.data.spotlights, nationalEventSchema);
-  const rcqs = parseEntries("rcq", shape.data.rcqs, rcqSchema);
+  const venues = parseEntries("venue", shape.data.venues, venueSchema);
+  const rcqs = parseEntries("rcq", shape.data.rcqs, listedRcqSchema);
+  const resolved = resolveVenues(rcqs.values, venues.values, venues.invalidIds);
   const data: Schedule = {
     rounds: rounds.values,
     rcs: rcs.values,
     spotlights: spotlights.values,
-    rcqs: rcqs.values,
+    rcqs: resolved.rcqs,
   };
+  const listing: Listing = { ...data, rcqs: rcqs.values };
   const problems = [
     ...rounds.problems,
     ...rcs.problems,
     ...spotlights.problems,
+    ...venues.problems,
     ...rcqs.problems,
-    ...duplicateIdProblems(data),
-    ...rcqRoundProblems(data, rounds.invalidIds),
+    ...resolved.problems,
+    ...duplicateIdProblems(listing),
+    ...rcqRoundProblems(listing, rounds.invalidIds),
     ...feedProblems(data, rcs.invalidIds),
   ];
   return problems.length === 0 ? { ok: true, data } : { ok: false, message: problems.join("\n") };
