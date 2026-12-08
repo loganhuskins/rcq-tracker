@@ -3,6 +3,7 @@ import { type Locator, type Page } from "@playwright/test";
 import {
   expect,
   expectFullRing,
+  expectRingContrast,
   expectSettled,
   expectTargetSize,
   MAPS_EMBED,
@@ -73,7 +74,7 @@ test.describe("RCQ details", () => {
     // The Dialog and the Drawer both start on the close button.
     const close = dialog.getByRole("button", { name: "Close event details" });
     await expect(close).toBeFocused();
-    await expectFullRing(close);
+    await expectRingContrast(close);
     await page.keyboard.press("Tab");
     const calendar = dialog.getByRole("button", { name: `Add ${KNIGHTS} to calendar` });
     await expect(calendar).toBeFocused();
@@ -84,6 +85,12 @@ test.describe("RCQ details", () => {
     });
     await expect(maps).toBeFocused();
     await expectFullRing(maps);
+    // The map frame is out of the tab order: Tab passes it by, so Escape always stays in reach.
+    await expect(dialog.locator("iframe")).toHaveAttribute("tabindex", "-1");
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("IFRAME");
+    // Where Tab goes after the last control is a separate matter; come back to finish.
+    await maps.focus();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(venue).toBeFocused();
@@ -166,6 +173,11 @@ test.describe("RCQ details", () => {
     await expect(map).toHaveAttribute("title", "Map of 5oz Knights");
     await expect(map).toHaveAttribute("loading", "lazy");
     await expect(map).toHaveAttribute("referrerpolicy", "no-referrer");
+    await expect(map).toHaveAttribute(
+      "sandbox",
+      "allow-scripts allow-popups allow-popups-to-escape-sandbox",
+    );
+    await expect(map).toHaveAttribute("tabindex", "-1");
     const maps = dialog.getByRole("link", {
       name: "Open 5oz Knights in Google Maps (opens in a new tab)",
     });
@@ -290,7 +302,7 @@ test.describe("the close button's focus ring", () => {
       expect(await hasRing(close)).toBe(false);
       await page.keyboard.press("Tab");
       await expect(close).toBeFocused();
-      await expectFullRing(close);
+      await expectRingContrast(close);
       // Escape still closes it from the popup.
       await close.blur();
       await dialog.focus();
@@ -330,7 +342,7 @@ test.describe("the close button's focus ring", () => {
       await page.keyboard.press("Enter");
       const close = details(page).getByRole("button", { name: "Close event details" });
       await expect(close).toBeFocused();
-      await expectFullRing(close);
+      await expectRingContrast(close);
     });
   }
 });

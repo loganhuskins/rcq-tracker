@@ -81,6 +81,9 @@ const listedRcqSchema = z
     format: z.enum(formats),
     fee: fee.optional(),
     link: webLink.optional(),
+    // Never valid here; named so the message says where the fact goes instead.
+    premium: z.never({ error: "belongs on the venue, not the RCQ" }).optional(),
+    invites: z.never({ error: "is no longer recorded; mark the venue premium instead" }).optional(),
   })
   .superRefine((rcq, context) => {
     if (rcq.endTime !== undefined && rcq.endTime <= rcq.startTime) {
@@ -116,7 +119,8 @@ const nationalEventSchema = z
 
 export type Round = z.infer<typeof roundSchema>;
 type Venue = z.infer<typeof venueSchema>;
-type ListedRcq = z.infer<typeof listedRcqSchema>;
+/** An RCQ as listed, without the two names the schema only keeps to reject them. */
+type ListedRcq = Omit<z.infer<typeof listedRcqSchema>, "premium" | "invites">;
 /** An RCQ with its venue filled in: `venue` is the venue's name; `premium` marks a Premium store. */
 export type Rcq = ListedRcq & Pick<Venue, "city" | "state" | "address" | "timezone" | "premium">;
 export type NationalEvent = z.infer<typeof nationalEventSchema>;

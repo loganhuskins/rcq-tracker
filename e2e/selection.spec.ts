@@ -3,6 +3,7 @@ import { type Page } from "@playwright/test";
 import {
   expect,
   expectFullRing,
+  expectRingContrast,
   expectTargetSize,
   openAt,
   rcqCard,
@@ -150,16 +151,16 @@ test.describe("selection", () => {
   test("keyboard: enter selection, Space toggles a checkbox, export, Exit", async ({ page }) => {
     await openAt(page, "2026-12-08");
     await tabTo(page, selectEvents(page));
-    await expectFullRing(selectEvents(page));
+    await expectRingContrast(selectEvents(page));
     await page.keyboard.press("Enter");
     const selectAll = page.getByRole("button", { name: "Select all" });
     await expect(selectAll).toBeFocused();
-    await expectFullRing(selectAll);
+    await expectRingContrast(selectAll);
     // Export selected is disabled at zero, so Tab skips it.
     await page.keyboard.press("Tab");
     const exit = page.getByRole("button", { name: "Exit" });
     await expect(exit).toBeFocused();
-    await expectFullRing(exit);
+    await expectRingContrast(exit);
     await page.keyboard.press("Tab");
     const first = checkbox(page, KNIGHTS);
     await expect(first).toBeFocused();
@@ -171,7 +172,7 @@ test.describe("selection", () => {
     await page.keyboard.press("Shift+Tab");
     const exportButton = page.getByRole("button", { name: "Export selected" });
     await expect(exportButton).toBeFocused();
-    await expectFullRing(exportButton);
+    await expectRingContrast(exportButton);
     const downloading = page.waitForEvent("download");
     await page.keyboard.press("Enter");
     expect((await downloading).suggestedFilename()).toBe("oklahoma-rcqs.ics");
@@ -324,45 +325,135 @@ for (const width of [1280, 768, 390, 320]) {
   });
 }
 
-const toolbarHeight = async (page: Page) => (await toolbar(page).boundingBox())?.height;
+/** The hard shadow under and right of a control. */
+const SHADOW = 4;
 
-/** Nothing on the page is wider than the viewport, and every toolbar control, shadow included, is inside the band. */
-const fitsWidth = (page: Page) =>
-  page.evaluate(() => {
-    const band = document.querySelector("[data-testid=rcq-toolbar]");
-    if (band === null) return false;
-    const right = band.getBoundingClientRect().right;
+/**
+ * The toolbar band's geometry in its current state: whatever pokes out of its content box, its
+ * own and the page's sideways overflow, each layer's height and whether it is still laid out,
+ * the band's height against what each layer alone would make it, and how close a control's
+ * shadow comes to the Round line under it.
+ */
+function bandReport(page: Page) {
+  return toolbar(page).evaluate((band, shadow) => {
+    const style = getComputedStyle(band);
+    const px = Number.parseFloat;
+    const box = band.getBoundingClientRect();
+    const content = {
+      left: box.left + px(style.borderLeftWidth) + px(style.paddingLeft),
+      right: box.right - px(style.borderRightWidth) - px(style.paddingRight),
+    };
+    const outside = [...band.querySelectorAll<HTMLElement>("*")]
+      .filter((element) => element.checkVisibility({ visibilityProperty: true }))
+      .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+      // Screen-reader-only text is a clipped 1px box.
+      .filter(({ rect }) => rect.width > 1 && rect.height > 1)
+      .filter(({ rect }) => rect.left < content.left - 0.5 || rect.right > content.right + 0.5)
+      .map(({ element }) => element.textContent?.trim() || element.tagName);
+    const layers = ["toolbar-idle", "toolbar-selecting"].map((id) => {
+      const layer = band.querySelector<HTMLElement>(`[data-testid=${id}]`);
+      const layerStyle = layer === null ? null : getComputedStyle(layer);
+      return {
+        height: layer?.getBoundingClientRect().height ?? 0,
+        display: layerStyle?.display,
+      };
+    });
+    const line = band.querySelector("p")?.getBoundingClientRect();
+    const fixed =
+      px(style.paddingTop) +
+      px(style.paddingBottom) +
+      px(style.borderTopWidth) +
+      px(style.borderBottomWidth) +
+      (line === undefined ? 0 : px(style.rowGap) + line.height);
     const controls = [...band.querySelectorAll("button")].filter((button) =>
       button.checkVisibility({ visibilityProperty: true }),
     );
-    return (
-      document.documentElement.scrollWidth <= innerWidth &&
-      band.scrollWidth <= band.clientWidth &&
-      controls.every((button) => button.getBoundingClientRect().right + 4 <= right)
-    );
-  });
+    const card = band.closest("[data-slot=card]");
+    return {
+      outside,
+      bandFits: band.scrollWidth <= band.clientWidth,
+      pageFits: document.documentElement.scrollWidth <= innerWidth,
+      cardScrollLeft: card?.scrollLeft ?? -1,
+      layerHeights: layers.map((layer) => layer.height),
+      layerDisplays: layers.map((layer) => layer.display),
+      bandHeight: box.height,
+      fromEachLayer: layers.map((layer) => layer.height + fixed),
+      shadowClearsLine:
+        line === undefined ||
+        controls.every((button) => button.getBoundingClientRect().bottom + shadow <= line.top),
+    };
+  }, SHADOW);
+}
 
-for (const width of [320, 360, 390, 767, 1099, 1280]) {
-  test(`the toolbar band is as tall in both states at ${width}px`, async ({ page }) => {
+/** Every one of these holds in every state at every width. */
+async function expectBandFits(page: Page): Promise<number> {
+  // Away from the controls, so none is moved by its hover treatment; polled past its transition.
+  await page.mouse.move(0, 0);
+  await expect
+    .poll(() => bandReport(page))
+    .toMatchObject({
+      outside: [],
+      bandFits: true,
+      pageFits: true,
+      cardScrollLeft: 0,
+      // The shared cell: each control row is exactly 44px, and the hidden one is still laid out.
+      layerHeights: [44, 44],
+      layerDisplays: ["flex", "flex"],
+      shadowClearsLine: true,
+    });
+  const report = await bandReport(page);
+  // The band's height is what the idle row alone, and the selection row alone, make it.
+  expect(report.fromEachLayer).toEqual([report.bandHeight, report.bandHeight]);
+  return report.bandHeight;
+}
+
+/** Tab through the band's visible controls and back to the page's start. */
+async function tabThroughBand(page: Page): Promise<void> {
+  const count = await toolbar(page).getByRole("button").filter({ visible: true }).count();
+  await toolbar(page).getByRole("button").filter({ visible: true }).first().focus();
+  for (let press = 1; press < count; press += 1) await page.keyboard.press("Tab");
+}
+
+const WIDTHS = [
+  ...Array.from({ length: 21 }, (_, step) => 320 + step * 10),
+  767,
+  768,
+  1099,
+  1100,
+  1280,
+];
+
+for (const width of WIDTHS) {
+  test(`the toolbar band fits and keeps one height in every state at ${width}px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 900 });
     await openAt(page, "2026-12-08");
-    const idle = await toolbarHeight(page);
-    expect(await fitsWidth(page)).toBe(true);
+    const idle = await expectBandFits(page);
+    await tabThroughBand(page);
+    await expectBandFits(page);
+
     await selectEvents(page).click();
+    await expect(page.getByText("0 selected")).toBeAttached();
+    expect(await expectBandFits(page)).toBe(idle);
+    await tabThroughBand(page);
+    await expectBandFits(page);
+
     await page.getByRole("button", { name: "Select all" }).click();
     await expect(page.getByRole("button", { name: "Deselect all" })).toBeVisible();
-    expect(await toolbarHeight(page)).toBe(idle);
-    expect(await fitsWidth(page)).toBe(true);
+    expect(await expectBandFits(page)).toBe(idle);
     // A two-digit count, written in place: the snapshot has fewer RCQs.
     await page.getByTestId("selected-count").evaluate((count) => {
       count.textContent = "12";
     });
-    expect(await toolbarHeight(page)).toBe(idle);
-    expect(await fitsWidth(page)).toBe(true);
+    expect(await expectBandFits(page)).toBe(idle);
+    await tabThroughBand(page);
+    expect(await expectBandFits(page)).toBe(idle);
     for (const name of ["Deselect all", "Export selected", "Exit"]) {
       await expectTargetSize(page.getByRole("button", { name }));
     }
+
     await page.getByRole("button", { name: "Exit" }).click();
-    expect(await toolbarHeight(page)).toBe(idle);
+    expect(await expectBandFits(page)).toBe(idle);
   });
 }

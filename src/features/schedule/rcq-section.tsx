@@ -24,12 +24,11 @@ export function RcqSection({
   behaviour: RowBehaviour;
   selection: Selection;
 }) {
-  const round = rcqs.status === "round" ? rcqs.round : undefined;
   const upcoming = rcqs.status === "round" ? rcqs.upcoming : [];
   return (
     <Card className={SURFACE}>
       <section aria-labelledby={UPCOMING_HEADING_ID}>
-        <RcqToolbar selection={selection} round={round} canSelect={upcoming.length > 0} />
+        <RcqToolbar rcqs={rcqs} selection={selection} />
         {upcoming.length === 0 ? (
           <NoRcqs />
         ) : (

@@ -64,7 +64,7 @@ function DetailsHeader({
   close: ReactNode;
 }) {
   return (
-    <div className="border-border bg-secondary text-secondary-foreground flex items-start justify-between gap-3 border-b-2 py-4 pr-4 pl-5">
+    <div className="border-border bg-secondary text-secondary-foreground flex items-start justify-between gap-3 border-b-2 py-4 pr-4 pl-5 [--press-ring:var(--foreground)]">
       <div className="min-w-0 text-left">
         {title}
         {place}

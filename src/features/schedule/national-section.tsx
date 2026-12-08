@@ -6,10 +6,10 @@ import type { NationalEvent } from "./schedule-schema";
 import { BAND, SURFACE } from "./surfaces";
 
 /** Each section's band colour: green for the RCs, a tint of the theme's red for the Spotlights. */
-const BAND_COLOURS = { rc: "bg-rc-band", spotlight: "bg-spotlight-band" } as const satisfies Record<
-  NationalKind,
-  string
->;
+const BAND_COLOURS = {
+  rc: "bg-rc-band text-rc-band-foreground",
+  spotlight: "bg-spotlight-band text-spotlight-band-foreground",
+} as const satisfies Record<NationalKind, string>;
 
 /**
  * A national section: its visible events, then the rest under a collapsed disclosure with a

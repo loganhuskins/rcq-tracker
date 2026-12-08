@@ -1,7 +1,7 @@
 import { type Locator, type Page } from "@playwright/test";
 import {
   expect,
-  expectFullRing,
+  expectRingContrast,
   expectSettled,
   openAt,
   rcqCard,
@@ -90,11 +90,37 @@ test.describe("the press treatment", () => {
     }
   });
 
+  test("a disabled control is flat and muted, with its border, not faded", async ({ page }) => {
+    await openAt(page, "2026-12-08");
+    await page.getByRole("button", { name: "Select events" }).click();
+    const exportButton = page.getByRole("button", { name: "Export selected" });
+    await expect(exportButton).toBeDisabled();
+    const look = await exportButton.evaluate((element) => {
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = "var(--muted)";
+      probe.style.color = "var(--muted-foreground)";
+      document.body.append(probe);
+      const muted = getComputedStyle(probe);
+      const expected = { background: muted.backgroundColor, text: muted.color };
+      probe.remove();
+      const style = getComputedStyle(element);
+      return {
+        opacity: style.opacity,
+        background: style.backgroundColor === expected.background,
+        text: style.color === expected.text,
+        border: `${style.borderTopWidth} ${style.borderTopStyle}`,
+        shadow: style.boxShadow,
+      };
+    });
+    expect(look).toMatchObject({ opacity: "1", background: true, text: true, border: "2px solid" });
+    expect(look.shadow).not.toMatch(/[34]px [34]px 0px 0px/);
+  });
+
   test("the focus ring shows on top of the hard shadow", async ({ page }) => {
     await openAt(page, "2026-12-08");
     const button = page.getByRole("button", { name: "Select events" });
     await tabTo(page, button);
-    await expectFullRing(button);
+    await expectRingContrast(button);
     const shadow = (await pressState(button)).shadow;
     // Painted first, so drawn above the shadow.
     expect(shadow).toMatch(HARD);

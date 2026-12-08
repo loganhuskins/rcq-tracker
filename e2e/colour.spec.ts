@@ -1,5 +1,5 @@
 import { type Page } from "@playwright/test";
-import { expect, openAt, rcqCard, test } from "./schedule-page";
+import { contrast, expect, openAt, rcqCard, test } from "./schedule-page";
 
 type Painted = { label: string; background: number[]; text: number[]; ratio: number };
 
@@ -34,22 +34,6 @@ async function painted(page: Page, selector: string): Promise<Painted[]> {
     ...colour,
     ratio: contrast(colour.background, colour.text),
   }));
-}
-
-/** A channel of an 8-bit sRGB colour, linearised. */
-function linear(channel: number): number {
-  const value = channel / 255;
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-}
-
-function luminance([red = 0, green = 0, blue = 0]: number[]): number {
-  return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
-}
-
-/** The WCAG contrast ratio of two opaque colours. */
-function contrast(first: number[], second: number[]): number {
-  const [light = 0, dark = 0] = [luminance(first), luminance(second)].toSorted((a, b) => b - a);
-  return (light + 0.05) / (dark + 0.05);
 }
 
 /** A theme token's painted colour. */
@@ -122,6 +106,23 @@ test.describe("colour", () => {
     for (const band of bands) {
       expect(band.text).toEqual([0, 0, 0, 255]);
       expect(band.ratio, band.label).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test("with the dark theme applied, every badge and band still passes 4.5:1", async ({ page }) => {
+    await openAt(page, "2027-01-20", "./fixture/");
+    for (const name of [/Future seasons/, /More Spotlight events/]) {
+      await page.getByRole("button", { name }).click();
+    }
+    // No toggle sets it; this proves the tokens stay coherent if one ever does.
+    await page.evaluate(() => document.documentElement.classList.add("dark"));
+    const all = await painted(
+      page,
+      "[data-format], [data-premium], [data-testid=rcq-toolbar], [data-testid=national-band]",
+    );
+    expect(all.length).toBeGreaterThan(10);
+    for (const one of all) {
+      expect(one.ratio, `${one.label}: ${one.ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 

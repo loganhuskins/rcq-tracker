@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { downloadCalendar } from "./calendar-download";
 import { formatDateRange } from "./format";
 import { rcqEntry } from "./ics";
+import type { RcqSchedule } from "./lifecycle";
 import type { Round } from "./schedule-schema";
 import { BAND } from "./surfaces";
 import type { Selection } from "./use-selection";
@@ -34,30 +35,33 @@ function RoundLine({ round }: { round: Round }) {
 
 /**
  * The RCQ card's header band, which is the list's toolbar: "Upcoming RCQs" and "Select events",
- * or the selection controls, above the Round's line. Both states share one grid cell, so the band
- * is as tall as the taller of them in either state; the hidden one is `invisible`, which also takes
- * it out of the accessibility tree and the tab order. The heading stays exposed in both.
+ * or the selection controls, above the Round's line. Both states share one grid cell, whose
+ * column never grows past the band ("minmax(0, 1fr)"), so the band is as tall as the taller of
+ * them in either state; the hidden one is "invisible", which also takes it out of the
+ * accessibility tree and the tab order. The heading stays exposed in both.
  */
-export function RcqToolbar({
-  selection,
-  round,
-  canSelect,
-}: {
-  selection: Selection;
-  round: Round | undefined;
-  canSelect: boolean;
-}) {
+export function RcqToolbar({ rcqs, selection }: { rcqs: RcqSchedule; selection: Selection }) {
   const { selecting, selected } = selection;
+  const round = rcqs.status === "round" ? rcqs.round : undefined;
+  const canSelect = rcqs.status === "round" && rcqs.upcoming.length > 0;
   const startRef = useRef<HTMLButtonElement>(null);
   const firstControlRef = useRef<HTMLButtonElement>(null);
   return (
+    // Below a 27rem band (a container query, so it follows the room the band really has) the
+    // selection row is compact: the count drops its word for a check mark, and "Export selected"
+    // and "Select events" shorten; all keep their words for screen readers. 27rem fits the longest
+    // row, "12 selected · Deselect all · Export selected · Exit", shadows included.
     <div
       data-testid="rcq-toolbar"
-      className={cn(BAND, "bg-secondary grid gap-x-3 px-3 min-[420px]:px-5")}
+      className={cn(
+        BAND,
+        "bg-secondary text-secondary-foreground @container grid grid-cols-[minmax(0,1fr)] gap-y-2 max-sm:px-3",
+      )}
     >
       <div
+        data-testid="toolbar-idle"
         className={cn(
-          "col-start-1 row-start-1 flex min-h-11 items-center justify-between gap-3",
+          "col-start-1 row-start-1 flex h-11 min-w-0 items-center justify-between gap-3",
           selecting && "invisible",
         )}
       >
@@ -66,7 +70,7 @@ export function RcqToolbar({
           id={UPCOMING_HEADING_ID}
           tabIndex={-1}
           className={cn(
-            "text-lg font-extrabold outline-none sm:text-xl",
+            "truncate text-lg font-extrabold outline-none sm:text-xl",
             // Still exposed while selecting, and still taking its room, so the band keeps its height.
             selecting && "pointer-events-none visible opacity-0",
           )}
@@ -82,50 +86,52 @@ export function RcqToolbar({
             onClick={() => swap(selection.start, firstControlRef)}
           >
             <ListChecks aria-hidden />
-            {/* "Select" alone below 420px; the button keeps its whole name. */}
-            Select <span className="max-[419px]:sr-only">events</span>
+            Select <span className="@max-[27rem]:sr-only">events</span>
           </Button>
         ) : null}
       </div>
-      {/* One row at every width: below 420px the count drops its word for a check mark and
-          "Export selected" shows only its icon (both keep their words for screen readers). */}
       <div
+        data-testid="toolbar-selecting"
         className={cn(
-          "col-start-1 row-start-1 flex min-h-11 items-center justify-between gap-1.5 min-[420px]:gap-3",
+          "col-start-1 row-start-1 flex h-11 min-w-0 items-center justify-between gap-1.5 @min-[27rem]:gap-3",
           !selecting && "invisible",
         )}
       >
-        <div className="flex items-center gap-1.5 font-mono text-xs font-bold whitespace-nowrap min-[420px]:gap-3">
-          <span aria-live="polite" className="inline-flex items-center gap-1 tabular-nums">
-            <Check aria-hidden className="size-4 min-[420px]:hidden" />
+        <div className="flex items-center gap-1.5 font-mono text-xs font-bold whitespace-nowrap @min-[27rem]:gap-3">
+          <span
+            aria-live="polite"
+            aria-atomic="true"
+            className="inline-flex items-center gap-1 tabular-nums"
+          >
+            <Check aria-hidden className="size-4 @min-[27rem]:hidden" />
             <span data-testid="selected-count">{selected.length}</span>
-            <span className="max-[419px]:sr-only"> selected</span>
+            <span className="@max-[27rem]:sr-only"> selected</span>
           </span>
           <Button
             ref={firstControlRef}
             variant="outline"
-            className={CONTROL}
+            className={cn(CONTROL, "@max-[27rem]:px-2")}
             onClick={selection.toggleAll}
           >
             {selection.allSelected ? "Deselect all" : "Select all"}
           </Button>
         </div>
-        <div className="flex items-center gap-1.5 min-[420px]:gap-3">
+        <div className="flex items-center gap-1.5 @min-[27rem]:gap-3">
           <Button
             variant="outline"
             className={cn(
               CONTROL,
-              "bg-premium text-premium-foreground hover:bg-premium max-[419px]:w-11 max-[419px]:px-0",
+              "bg-premium text-premium-foreground hover:bg-premium @max-[27rem]:w-11 @max-[27rem]:px-0",
             )}
             disabled={selected.length === 0}
             onClick={() => downloadCalendar("oklahoma-rcqs.ics", selected.map(rcqEntry))}
           >
             <Download aria-hidden />
-            <span className="max-[419px]:sr-only">Export selected</span>
+            <span className="@max-[27rem]:sr-only">Export selected</span>
           </Button>
           <Button
             variant="outline"
-            className={CONTROL}
+            className={cn(CONTROL, "@max-[27rem]:px-2")}
             onClick={() => swap(selection.exit, startRef)}
           >
             Exit

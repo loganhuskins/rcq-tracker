@@ -75,6 +75,9 @@ export function RcqDetailsBody({ rcq }: { rcq: Rcq }) {
           title={`Map of ${rcq.venue}`}
           src={mapsEmbedLink(rcq.venue, rcq.address)}
           loading="lazy"
+          // Kept out of the tab order: inside a cross-origin frame Escape cannot close the
+          // details. The Maps link above opens the same place.
+          tabIndex={-1}
           referrerPolicy="no-referrer"
           sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
           className="border-border bg-card mt-3 aspect-video w-full rounded-md border-2"

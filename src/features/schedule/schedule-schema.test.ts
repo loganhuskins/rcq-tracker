@@ -291,10 +291,16 @@ describe("venues", () => {
     expect(lines[0]?.startsWith(`${venueName}: premium `)).toBe(true);
   });
 
-  it("rejects invites on an RCQ, which the data no longer lists", () => {
-    const lines = problemsOf(data({ rcq: { invites: 1 } }));
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toContain("invites");
+  it("rejects invites on an RCQ, which the data no longer lists, pointing at the venue", () => {
+    expect(problemsOf(data({ rcq: { invites: 2 } }))).toEqual([
+      `${rcqName}: invites is no longer recorded; mark the venue premium instead`,
+    ]);
+  });
+
+  it("rejects premium on an RCQ: it belongs on the venue", () => {
+    expect(problemsOf(data({ rcq: { premium: true } }))).toEqual([
+      `${rcqName}: premium belongs on the venue, not the RCQ`,
+    ]);
   });
 
   it("rejects an RCQ naming a venue that is not listed", () => {
