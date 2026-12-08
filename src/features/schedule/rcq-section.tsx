@@ -1,36 +1,35 @@
 import { Card } from "@/components/ui/card";
-import { formatDateRange } from "./format";
 import type { RcqSchedule } from "./lifecycle";
 import { RcqCards } from "./rcq-cards";
 import type { RowBehaviour } from "./rcq-parts";
 import { RcqTable } from "./rcq-table";
+import { RcqToolbar, UPCOMING_HEADING_ID } from "./rcq-toolbar";
 import { SURFACE } from "./surfaces";
+import type { Selection } from "./use-selection";
 
 function NoRcqs() {
   return <p className="px-5 py-6 text-sm font-bold">No RCQs listed yet</p>;
 }
 
-/** The Displayed round's header and its upcoming RCQs; with no Round left, only the empty line. */
-export function RcqSection({ rcqs, behaviour }: { rcqs: RcqSchedule; behaviour: RowBehaviour }) {
-  if (rcqs.status === "no-round") {
-    return (
-      <Card className={SURFACE}>
-        <NoRcqs />
-      </Card>
-    );
-  }
-  const { round, upcoming } = rcqs;
+/**
+ * The upcoming RCQs under their toolbar band: the heading, the Displayed round's line and the
+ * selection controls. With no Round left, the heading and the empty line only.
+ */
+export function RcqSection({
+  rcqs,
+  behaviour,
+  selection,
+}: {
+  rcqs: RcqSchedule;
+  behaviour: RowBehaviour;
+  selection: Selection;
+}) {
+  const round = rcqs.status === "round" ? rcqs.round : undefined;
+  const upcoming = rcqs.status === "round" ? rcqs.upcoming : [];
   return (
     <Card className={SURFACE}>
-      <section aria-labelledby="round-heading">
-        <div className="border-border bg-secondary text-secondary-foreground border-b-2 px-5 py-4">
-          <h3 id="round-heading" className="text-lg font-extrabold sm:text-xl">
-            {round.label}
-          </h3>
-          <p className="mt-0.5 font-mono text-xs font-bold">
-            {formatDateRange(round.startDate, round.endDate)}
-          </p>
-        </div>
+      <section aria-labelledby={UPCOMING_HEADING_ID}>
+        <RcqToolbar selection={selection} round={round} canSelect={upcoming.length > 0} />
         {upcoming.length === 0 ? (
           <NoRcqs />
         ) : (

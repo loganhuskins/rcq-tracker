@@ -3,7 +3,13 @@ import { cn } from "@/lib/utils";
 import { Disclosure } from "./disclosure";
 import { NationalEventCard, type NationalKind } from "./national-event-card";
 import type { NationalEvent } from "./schedule-schema";
-import { SURFACE } from "./surfaces";
+import { BAND, SURFACE } from "./surfaces";
+
+/** Each section's band colour: green for the RCs, a tint of the theme's red for the Spotlights. */
+const BAND_COLOURS = { rc: "bg-rc-band", spotlight: "bg-spotlight-band" } as const satisfies Record<
+  NationalKind,
+  string
+>;
 
 /**
  * A national section: its visible events, then the rest under a collapsed disclosure with a
@@ -29,23 +35,27 @@ export function NationalSection({
 }) {
   if (visible.length === 0 && hidden.length === 0) return null;
   return (
-    <Card className={cn(SURFACE, "p-5")}>
-      <section aria-labelledby={id} className="flex flex-col gap-3">
-        <h2 id={id} className="border-border border-b-2 pb-3 text-base font-extrabold sm:text-lg">
-          {title}
-        </h2>
-        {visible.map((event) => (
-          <NationalEventCard key={event.id} event={event} kind={kind} />
-        ))}
-        {hidden.length === 0 ? null : (
-          <Disclosure label={hiddenLabel} count={hiddenCount}>
-            <div className="flex flex-col gap-3 pt-2">
-              {hidden.map((event) => (
-                <NationalEventCard key={event.id} event={event} kind={kind} />
-              ))}
-            </div>
-          </Disclosure>
-        )}
+    <Card className={SURFACE}>
+      <section aria-labelledby={id}>
+        <div data-testid="national-band" className={cn(BAND, BAND_COLOURS[kind])}>
+          <h2 id={id} className="flex min-h-11 items-center text-lg font-extrabold sm:text-xl">
+            {title}
+          </h2>
+        </div>
+        <div className="flex flex-col gap-3 p-5">
+          {visible.map((event) => (
+            <NationalEventCard key={event.id} event={event} kind={kind} />
+          ))}
+          {hidden.length === 0 ? null : (
+            <Disclosure label={hiddenLabel} count={hiddenCount}>
+              <div className="flex flex-col gap-3 pt-2">
+                {hidden.map((event) => (
+                  <NationalEventCard key={event.id} event={event} kind={kind} />
+                ))}
+              </div>
+            </Disclosure>
+          )}
+        </div>
       </section>
     </Card>
   );

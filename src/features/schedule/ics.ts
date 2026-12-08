@@ -119,16 +119,12 @@ export function buildCalendar(entries: readonly CalendarEntry[], stamp: Date): s
 }
 
 export function rcqEntry(rcq: Rcq): CalendarEntry {
-  const details = [
-    ...(rcq.fee === undefined ? [] : [`Entry fee: ${formatFee(rcq.fee)}`]),
-    rcq.invites === 1 ? "1 invite" : "2 invites",
-  ];
   return {
     kind: "timed",
     id: rcq.id,
     title: `RCQ – ${rcq.venue} (${rcq.format})`,
     location: `${rcq.venue}, ${rcq.address}`,
-    description: details.join("\n"),
+    ...(rcq.fee === undefined ? {} : { description: `Entry fee: ${formatFee(rcq.fee)}` }),
     date: rcq.date,
     startTime: rcq.startTime,
     ...(rcq.endTime === undefined ? {} : { endTime: rcq.endTime }),

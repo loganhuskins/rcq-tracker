@@ -1,10 +1,19 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
-import { expectFullRing, expectTargetSize, openAt, rcqCard, rcqRows, tabTo } from "./schedule-page";
+import { type Page } from "@playwright/test";
+import {
+  expect,
+  expectFullRing,
+  expectTargetSize,
+  openAt,
+  rcqCard,
+  rcqRows,
+  tabTo,
+  test,
+} from "./schedule-page";
 
 const KNIGHTS = "5oz Knights, Sun, Dec 13, 2026";
 const REFUGE = "The Mana Refuge, Sat, Dec 19, 2026";
-const bar = (page: Page) => page.getByTestId("schedule-bar");
+const toolbar = (page: Page) => page.getByTestId("rcq-toolbar");
 const selectEvents = (page: Page) => page.getByRole("button", { name: "Select events" });
 const checkbox = (page: Page, name: string) =>
   rcqCard(page)
@@ -25,7 +34,7 @@ async function clickRow(page: Page, index: number): Promise<void> {
 }
 
 test.describe("selection", () => {
-  test("Select events enters selection: a count, Select all, Export selected disabled, Exit, and checkboxes in place of the chevrons", async ({
+  test("Select events enters selection: a count, Select all, Export selected disabled, Exit, and leading checkboxes in place of the chevrons", async ({
     page,
   }) => {
     await openAt(page, "2026-12-08");
@@ -42,8 +51,14 @@ test.describe("selection", () => {
     }
     await expect(checkboxes(page)).toHaveCount(3);
     await expect(checkbox(page, KNIGHTS)).not.toBeChecked();
+    // No chevron while selecting; the checkbox leads the row, before its date.
+    await expect(rcqCard(page).getByTestId("trailing").filter({ visible: true })).toHaveCount(0);
+    const row = rcqRows(page).first();
+    const box = await checkbox(page, KNIGHTS).boundingBox();
+    const date = await row.locator("time").first().boundingBox();
+    expect((box?.x ?? Infinity) + (box?.width ?? 0)).toBeLessThan(date?.x ?? 0);
     // The venue is plain text while selecting: the checkbox is the row's one control.
-    await expect(rcqCard(page).getByRole("button")).toHaveCount(0);
+    await expect(rcqRows(page).getByRole("button")).toHaveCount(0);
     await expect(rcqCard(page).getByText("5oz Knights").filter({ visible: true })).toBeVisible();
     await expect(page.getByText("0 selected")).toHaveAttribute("aria-live", "polite");
   });
@@ -193,12 +208,12 @@ test.describe("selection", () => {
   });
 });
 
-/** Boxes of the bar, the columns, every section card and every displayed row or card. */
+/** Boxes of the toolbar, the columns, every section card and every displayed row or card. */
 function layout(page: Page) {
   return page.evaluate(() => {
     const boxes = [
       ...document.querySelectorAll(
-        "[data-testid=schedule-bar], [data-testid=rcq-column], [data-testid=national-column], [data-slot=card], [data-testid=rcq-row]",
+        "[data-testid=rcq-toolbar], [data-testid=rcq-column], [data-testid=national-column], [data-slot=card], [data-testid=rcq-row]",
       ),
     ]
       .map((element) => element.getBoundingClientRect())
@@ -237,39 +252,117 @@ for (const width of [1280, 390]) {
   });
 }
 
-const barHeight = async (page: Page) => (await bar(page).boundingBox())?.height;
+/** Where each displayed row's date and venue are, and how tall each row is. */
+function rowContent(page: Page) {
+  return rcqRows(page).evaluateAll((rows) =>
+    rows.map((row) => {
+      const date = row.querySelector("time")?.getBoundingClientRect();
+      const venue = row.querySelector("[data-venue]")?.getBoundingClientRect();
+      const box = row.getBoundingClientRect();
+      return {
+        rowY: box.y + scrollY,
+        rowHeight: box.height,
+        dateX: date?.x ?? 0,
+        dateY: (date?.y ?? 0) + scrollY,
+        venueY: (venue?.y ?? 0) + scrollY,
+        venueHeight: venue?.height ?? 0,
+      };
+    }),
+  );
+}
 
-/** Nothing in the bar or on the page is wider than the viewport. */
+for (const width of [1280, 768, 390, 320]) {
+  test(`entering selection moves row content right, never up or down, at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openAt(page, "2027-01-20", "./fixture/");
+    await expect(page.getByTestId("past-events")).toBeVisible();
+    const before = await rowContent(page);
+    await selectEvents(page).click();
+    await expect(page.getByText("0 selected")).toBeVisible();
+    const after = await rowContent(page);
+    expect(after).toHaveLength(before.length);
+    after.forEach((row, index) => {
+      const was = before[index];
+      expect(row.rowY).toBe(was?.rowY);
+      expect(row.rowHeight).toBe(was?.rowHeight);
+      expect(row.dateY).toBe(was?.dateY);
+      expect(row.venueY).toBe(was?.venueY);
+      // The long venue name keeps its lines.
+      expect(row.venueHeight).toBe(was?.venueHeight);
+      expect(row.dateX).toBeGreaterThan(was?.dateX ?? Infinity);
+    });
+    // Every row is as tall as it was, so every row is as tall as its twin in the other state.
+    expect(after.map((row) => row.rowHeight)).toEqual(before.map((row) => row.rowHeight));
+  });
+
+  test(`Past events line up with the upcoming rows in both states at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openAt(page, "2027-01-20", "./fixture/");
+    const past = page.getByTestId("past-events");
+    await past.getByRole("button", { name: "Past events" }).click();
+    const pastRows = past.getByRole("listitem");
+    await expect(pastRows).toHaveCount(3);
+    const pastDateX = () =>
+      pastRows.evaluateAll((rows) =>
+        rows.map((row) => row.querySelector("time")?.getBoundingClientRect().x),
+      );
+    const pastHeights = () =>
+      pastRows.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+    const upcomingDateX = async () => (await rowContent(page))[0]?.dateX;
+    const heights = await pastHeights();
+    expect(await pastDateX()).toEqual(Array(3).fill(await upcomingDateX()));
+    await selectEvents(page).click();
+    await expect(page.getByText("0 selected")).toBeVisible();
+    expect(await pastDateX()).toEqual(Array(3).fill(await upcomingDateX()));
+    expect(await pastHeights()).toEqual(heights);
+    // Past events have no checkbox.
+    await expect(past.getByRole("checkbox")).toHaveCount(0);
+  });
+}
+
+const toolbarHeight = async (page: Page) => (await toolbar(page).boundingBox())?.height;
+
+/** Nothing on the page is wider than the viewport, and every toolbar control, shadow included, is inside the band. */
 const fitsWidth = (page: Page) =>
   page.evaluate(() => {
-    const inner = document.querySelector("[data-testid=schedule-bar] > div");
+    const band = document.querySelector("[data-testid=rcq-toolbar]");
+    if (band === null) return false;
+    const right = band.getBoundingClientRect().right;
+    const controls = [...band.querySelectorAll("button")].filter((button) =>
+      button.checkVisibility({ visibilityProperty: true }),
+    );
     return (
       document.documentElement.scrollWidth <= innerWidth &&
-      inner !== null &&
-      inner.scrollWidth <= inner.clientWidth
+      band.scrollWidth <= band.clientWidth &&
+      controls.every((button) => button.getBoundingClientRect().right + 4 <= right)
     );
   });
 
-for (const width of [320, 360, 390, 767, 1099]) {
-  test(`the bar is one row tall in both states at ${width}px, as at 1280px`, async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await openAt(page, "2026-12-08");
-    const wide = await barHeight(page);
+for (const width of [320, 360, 390, 767, 1099, 1280]) {
+  test(`the toolbar band is as tall in both states at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    expect(await barHeight(page)).toBe(wide);
+    await openAt(page, "2026-12-08");
+    const idle = await toolbarHeight(page);
+    expect(await fitsWidth(page)).toBe(true);
     await selectEvents(page).click();
     await page.getByRole("button", { name: "Select all" }).click();
     await expect(page.getByRole("button", { name: "Deselect all" })).toBeVisible();
-    expect(await barHeight(page)).toBe(wide);
+    expect(await toolbarHeight(page)).toBe(idle);
     expect(await fitsWidth(page)).toBe(true);
-    // A two-digit count, written in place: the real schedule has fewer RCQs.
-    await page.getByText("3 selected").evaluate((count) => {
-      count.textContent = "12 selected";
+    // A two-digit count, written in place: the snapshot has fewer RCQs.
+    await page.getByTestId("selected-count").evaluate((count) => {
+      count.textContent = "12";
     });
-    expect(await barHeight(page)).toBe(wide);
+    expect(await toolbarHeight(page)).toBe(idle);
     expect(await fitsWidth(page)).toBe(true);
     for (const name of ["Deselect all", "Export selected", "Exit"]) {
       await expectTargetSize(page.getByRole("button", { name }));
     }
+    await page.getByRole("button", { name: "Exit" }).click();
+    expect(await toolbarHeight(page)).toBe(idle);
   });
 }

@@ -5,11 +5,14 @@ import { formatDate, formatTime } from "./format";
 import { localDateTime } from "./local-time";
 import type { Rcq } from "./schedule-schema";
 
+/** How the details were opened: only a keyboard open shows the close button's focus ring. */
+export type OpenedBy = "keyboard" | "pointer";
+
 /**
  * Opens an RCQ's details; the row or card around it calls the same callback. On close, focus
  * goes to the venue button marked with the RCQ's id that is shown at the time.
  */
-type OpenRcq = (rcq: Rcq) => void;
+type OpenRcq = (rcq: Rcq, openedBy: OpenedBy) => void;
 
 /** What a row or card does: open the RCQ's details, or, while selecting, toggle its checkbox. */
 export type RowBehaviour =
@@ -28,7 +31,7 @@ export function isRowSelected(rcq: Rcq, behaviour: RowBehaviour): boolean {
 export function activateRow(rcq: Rcq, behaviour: RowBehaviour): void {
   switch (behaviour.status) {
     case "browsing":
-      behaviour.onOpen(rcq);
+      behaviour.onOpen(rcq, "pointer");
       return;
     case "selecting":
       behaviour.onToggle(rcq);
@@ -51,7 +54,11 @@ export function RcqVenue({
   stretched?: boolean;
 }) {
   if (behaviour.status === "selecting") {
-    return <div className="text-sm font-bold wrap-break-word whitespace-normal">{rcq.venue}</div>;
+    return (
+      <div data-venue={rcq.id} className="text-sm font-bold wrap-break-word whitespace-normal">
+        {rcq.venue}
+      </div>
+    );
   }
   return <VenueButton rcq={rcq} onOpen={behaviour.onOpen} stretched={stretched} />;
 }
@@ -81,7 +88,8 @@ function VenueButton({
       aria-label={`${rcq.venue}, ${formatDate(rcq.date)}`}
       onClick={(event) => {
         event.stopPropagation();
-        onOpen(rcq);
+        // A click from Enter or Space has no pointer, so it counts no clicks.
+        onOpen(rcq, event.detail === 0 ? "keyboard" : "pointer");
       }}
     >
       {rcq.venue}
@@ -117,16 +125,23 @@ export function RcqPlace({ rcq }: { rcq: Rcq }) {
   );
 }
 
-const TRAILING = "inline-grid size-11 shrink-0 place-items-center";
+const EDGE = "inline-grid size-11 shrink-0 place-items-center";
 
 /**
- * The fixed 44px trailing space, so a row never shifts when its content changes: the chevron
- * while browsing, the checkbox while selecting. The chevron stacks above a stretched venue button
- * but lets clicks through, so it opens the RCQ. On a card (`stretched`) the checkbox's hit area
- * spreads over the whole card, so a click anywhere on it is a click on the checkbox; in a table
- * row it is 44px and the row's own click toggles it.
+ * A card's padding: the 44px edge square leads while selecting and trails while browsing, and the
+ * padding swaps sides with it, so the content keeps its width (and its line breaks, so its
+ * height) and only moves right. A Past event's row pads the same way around an empty square.
  */
-export function RcqTrailing({
+export function edgePadding(selecting: boolean): string {
+  return selecting ? "pl-2 pr-5" : "pl-5 pr-2";
+}
+
+/**
+ * The leading checkbox, only while selecting. On a card (`stretched`) its hit area spreads over
+ * the whole card, so a click anywhere on it is a click on the checkbox; in a table row it is 44px
+ * and the row's own click toggles it.
+ */
+export function RcqLeading({
   rcq,
   behaviour,
   stretched = false,
@@ -135,15 +150,9 @@ export function RcqTrailing({
   behaviour: RowBehaviour;
   stretched?: boolean;
 }) {
-  if (behaviour.status === "browsing") {
-    return (
-      <span data-testid="trailing" className={cn(TRAILING, "pointer-events-none relative z-10")}>
-        <ChevronRight aria-hidden className="size-5" />
-      </span>
-    );
-  }
+  if (behaviour.status === "browsing") return null;
   return (
-    <span data-testid="trailing" className={cn(TRAILING, !stretched && "relative")}>
+    <span data-testid="leading" className={cn(EDGE, !stretched && "relative")}>
       <Checkbox
         checked={behaviour.isSelected(rcq)}
         onCheckedChange={() => behaviour.onToggle(rcq)}
@@ -158,4 +167,22 @@ export function RcqTrailing({
       />
     </span>
   );
+}
+
+/**
+ * The trailing chevron, only while browsing. It stacks above a stretched venue button but lets
+ * clicks through, so it opens the RCQ.
+ */
+export function RcqTrailing({ behaviour }: { behaviour: RowBehaviour }) {
+  if (behaviour.status === "selecting") return null;
+  return (
+    <span data-testid="trailing" className={cn(EDGE, "pointer-events-none relative z-10")}>
+      <ChevronRight aria-hidden className="size-5" />
+    </span>
+  );
+}
+
+/** An empty edge square, so a row without a control lines up with the rows that have one. */
+export function EdgeSpacer({ className }: { className?: string }) {
+  return <span aria-hidden className={cn(EDGE, className)} />;
 }

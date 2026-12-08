@@ -1,5 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
-import { expectFullRing, expectTargetSize, openAt, rcqCard, tabTo } from "./schedule-page";
+import { type Page } from "@playwright/test";
+import {
+  expect,
+  expectFullRing,
+  expectTargetSize,
+  openAt,
+  rcqCard,
+  tabTo,
+  test,
+} from "./schedule-page";
 
 const rcSection = (page: Page) => page.getByRole("region", { name: "US Regional Championships" });
 const spotlightSection = (page: Page) =>
@@ -8,8 +16,10 @@ const spotlightSection = (page: Page) =>
 test.describe("the real schedule on 2026-12-08", () => {
   test("shows Round 3 once with its three RCQs and no Past events", async ({ page }) => {
     await openAt(page, "2026-12-08");
-    await expect(page.getByRole("heading", { name: "2026–27 · Round 3" })).toHaveCount(1);
-    await expect(page.getByText("Dec 12, 2026 – Mar 7, 2027")).toHaveCount(1);
+    const toolbar = page.getByTestId("rcq-toolbar");
+    await expect(toolbar.getByRole("heading", { level: 2 })).toHaveText("Upcoming RCQs");
+    await expect(toolbar.getByText("2026–27 · Round 3 · Dec 12, 2026 – Mar 7, 2027")).toBeVisible();
+    await expect(page.getByText("2026–27 · Round 3")).toHaveCount(1);
     const venues = rcqCard(page).getByRole("button", { name: /^(5oz Knights|The Mana Refuge),/ });
     await expect(venues).toHaveText(["5oz Knights", "The Mana Refuge", "The Mana Refuge"]);
     // The table and the cards are both in the HTML; only one is displayed at a width.
@@ -21,8 +31,27 @@ test.describe("the real schedule on 2026-12-08", () => {
     await expect(shown("Hinton, OK")).toHaveCount(1);
     await expect(page.getByText("No RCQs listed yet")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Past events/ })).toHaveCount(0);
-    // One-invite RCQs carry no invite badge.
+    // No RCQ names its Invites, and none of these is at a Premium store.
     await expect(page.getByText(/invites?$/)).toHaveCount(0);
+    await expect(page.getByText("Premium store")).toHaveCount(0);
+  });
+
+  test("has one h1, then an h2 per section, and no bar above the columns", async ({ page }) => {
+    await openAt(page, "2026-12-08");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(["Oklahoma RCQ Circuit"]);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+      "Upcoming RCQs",
+      "US Regional Championships",
+      "Magic Spotlight Series",
+    ]);
+    await expect(page.getByTestId("schedule-bar")).toHaveCount(0);
+    // The two-column grid is the first thing in main.
+    const firstInMain = await page
+      .getByRole("main")
+      .evaluate((main) =>
+        main.firstElementChild?.contains(main.querySelector("[data-testid=rcq-column]")),
+      );
+    expect(firstInMain).toBe(true);
   });
 
   test("shows the RCs for the date and keeps the later ones under Future seasons", async ({
@@ -153,16 +182,39 @@ test.describe("the sample fixture", () => {
     expect((await venue.boundingBox())?.height).toBeGreaterThan(30);
   });
 
-  test("marks only two-invite RCQs with a badge", async ({ page }) => {
+  for (const width of [1280, 390]) {
+    test(`marks only RCQs at Premium stores with a badge at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openAt(page, "2027-01-20", "./fixture/");
+      const rows = rcqCard(page).getByTestId("rcq-row").filter({ visible: true });
+      await expect(rows).toHaveCount(4);
+      const premium = (index: number) =>
+        rows.nth(index).getByText("Premium store", { exact: true });
+      await expect(rows.nth(0)).toContainText("Norman Cards");
+      await expect(premium(0)).toBeVisible();
+      await expect(rows.nth(1)).toContainText("Moore Hobby");
+      await expect(premium(1)).toHaveCount(0);
+      await expect(rows.nth(2)).toContainText("Card Kingdom OKC");
+      await expect(premium(2)).toHaveCount(0);
+      await expect(rows.nth(3)).toContainText("Hidden Dragon Games");
+      await expect(premium(3)).toBeVisible();
+      await expect(rcqCard(page).getByText(/invite/)).toHaveCount(0);
+    });
+  }
+
+  test("the table has no Invites column: the Premium store badge sits under the venue", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
     await openAt(page, "2027-01-20", "./fixture/");
-    const rows = rcqCard(page).getByTestId("rcq-row").filter({ visible: true });
-    await expect(rows).toHaveCount(4);
-    await expect(rows.nth(0)).toContainText("Norman Cards");
-    await expect(rows.nth(0).getByText("2 invites")).toBeVisible();
-    await expect(rows.nth(1)).toContainText("Moore Hobby");
-    await expect(rows.nth(1).getByText(/invite/)).toHaveCount(0);
-    await expect(rows.nth(2)).toContainText("Card Kingdom OKC");
-    await expect(rows.nth(2).getByText(/invite/)).toHaveCount(0);
+    await expect(rcqCard(page).getByRole("columnheader")).toHaveText([
+      "Date & time",
+      "Venue & city",
+      "Format",
+      "Details",
+    ]);
+    const norman = rcqCard(page).getByRole("cell").filter({ hasText: "Norman Cards" });
+    await expect(norman).toHaveText(/^Norman Cards\s*Norman, OK\s*Premium store$/);
   });
 
   test("lists the finished RCQs under Past events", async ({ page }) => {
@@ -249,23 +301,25 @@ test.describe("the sample fixture", () => {
 });
 
 test.describe("empty states", () => {
-  test("an empty schedule shows the Round header and the empty line, and no table", async ({
+  test("an empty schedule shows the heading, the Round's line and the empty line, and no table", async ({
     page,
   }) => {
     await openAt(page, "2026-12-08", "./fixture/empty/");
-    await expect(page.getByRole("heading", { name: "2026–27 · Round 3" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Upcoming RCQs", level: 2 })).toBeVisible();
+    await expect(page.getByText("2026–27 · Round 3 · Dec 12, 2026 – Mar 7, 2027")).toBeVisible();
     await expect(page.getByText("No RCQs listed yet")).toBeVisible();
     await expect(page.getByRole("table")).toHaveCount(0);
     await expect(rcqCard(page).getByRole("list")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Select events" })).toHaveCount(0);
   });
 
-  test("with no Round left there is no Round header and only the next RC shows", async ({
-    page,
-  }) => {
+  test("with no Round left there is no Round line and only the next RC shows", async ({ page }) => {
     await openAt(page, "2027-03-08");
     await expect(page.getByText("No RCQs listed yet")).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Round/ })).toHaveCount(0);
+    const toolbar = page.getByTestId("rcq-toolbar");
+    await expect(toolbar.getByRole("heading", { level: 2 })).toHaveText("Upcoming RCQs");
+    await expect(page.getByText(/Round/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Select events" })).toHaveCount(0);
     await expect(page.getByTestId("past-events")).toHaveCount(0);
     await expect(rcSection(page).getByRole("heading", { level: 3 })).toHaveText(["Louisville, KY"]);
     await expect(rcSection(page).getByRole("button", { name: /Future seasons/ })).toHaveText(

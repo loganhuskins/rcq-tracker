@@ -1,10 +1,10 @@
 import { ExternalLink, MapPin } from "lucide-react";
 import type { ReactNode } from "react";
 import { CalendarButton } from "./calendar-button";
-import { formatDate, formatFee, mapsSearchLink } from "./format";
+import { formatDate, formatFee, mapsEmbedLink, mapsSearchLink } from "./format";
 import { rcqEntry } from "./ics";
 import { RcqDate, RcqTime } from "./rcq-parts";
-import { FormatBadge, InvitesBadge } from "./schedule-badges";
+import { FormatBadge, PremiumBadge } from "./schedule-badges";
 import type { Rcq } from "./schedule-schema";
 import { ICON_ACTION } from "./surfaces";
 
@@ -33,14 +33,14 @@ function FactBox({
   );
 }
 
-/** The details of one RCQ under its header: badges, date and fee, address, and its event link. */
+/** The details of one RCQ under its header: badges, date and fee, address and map, and its event link. */
 export function RcqDetailsBody({ rcq }: { rcq: Rcq }) {
   const when = `${rcq.venue}, ${formatDate(rcq.date)}`;
   return (
     <div className="flex flex-col gap-3 overflow-y-auto p-4">
       <div className="flex flex-wrap items-center gap-2">
         <FormatBadge format={rcq.format} />
-        <InvitesBadge invites={rcq.invites} />
+        {rcq.premium ? <PremiumBadge /> : null}
       </div>
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
         <FactBox label="Date & time" action={<CalendarButton label={when} entry={rcqEntry(rcq)} />}>
@@ -70,10 +70,19 @@ export function RcqDetailsBody({ rcq }: { rcq: Rcq }) {
         }
       >
         <div className="text-sm font-bold wrap-anywhere">{rcq.address}</div>
+        {/* Mounted only with the details. Its box has a fixed shape, so nothing moves when it loads. */}
+        <iframe
+          title={`Map of ${rcq.venue}`}
+          src={mapsEmbedLink(rcq.venue, rcq.address)}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+          className="border-border bg-card mt-3 aspect-video w-full rounded-md border-2"
+        />
       </FactBox>
       {rcq.link === undefined ? null : (
         <a
-          className="border-border bg-card hover:bg-muted focus-visible:ring-ring inline-flex min-h-11 items-center gap-2 self-start rounded-lg border-2 px-4 text-sm font-bold shadow-xs outline-none focus-visible:ring-3"
+          className="press bg-card hover:bg-muted inline-flex min-h-11 items-center gap-2 self-start rounded-lg px-4 text-sm font-bold"
           href={rcq.link}
           target="_blank"
           rel="noopener noreferrer"

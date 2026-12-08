@@ -1,4 +1,22 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
+
+/** The keyless Google Maps frame the RCQ details embed. */
+export const MAPS_EMBED = /^https:\/\/www\.google\.com\/maps\?/;
+
+/**
+ * Playwright's `test`, with the details' map frame answered by a stand-in page, so the suite
+ * never waits on Google and runs offline. A test can route the frame again to hold it.
+ */
+export const test = base.extend({
+  page: async ({ page }, provide) => {
+    await page.route(MAPS_EMBED, (route) =>
+      route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Map</title>" }),
+    );
+    await provide(page);
+  },
+});
+
+export { expect };
 
 /** Three fixed RCQs with the real Rounds and national events: the page most tests read. */
 export const SNAPSHOT = "./fixture/snapshot/";
@@ -39,6 +57,20 @@ export async function expectTargetSize(target: Locator): Promise<void> {
       return Math.min(box?.width ?? 0, box?.height ?? 0);
     })
     .toBeGreaterThanOrEqual(44);
+}
+
+/** Wait until nothing in the target animates any more, such as a popup that zooms or slides in. */
+export async function expectSettled(target: Locator): Promise<void> {
+  await expect
+    .poll(() =>
+      target.evaluate(
+        (element) =>
+          element
+            .getAnimations({ subtree: true })
+            .filter((animation) => animation.playState === "running").length,
+      ),
+    )
+    .toBe(0);
 }
 
 /**

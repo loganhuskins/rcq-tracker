@@ -148,6 +148,7 @@ const rawSchedule = {
     },
   ],
   // Each venue once, by id. Address from the store's own site or its Wizards event locator listing.
+  // `premium` from the store's Wizards event locator record (`isPremium`, read 2026-12-08).
   // A venue with no RCQ listed below has hosted or scheduled one (issue #13).
   venues: [
     {
@@ -170,6 +171,7 @@ const rawSchedule = {
       city: "Moore",
       state: "OK",
       address: "625 N Moore Ave, Moore, OK 73160",
+      premium: true,
     },
     {
       id: "mana-refuge",
@@ -191,6 +193,7 @@ const rawSchedule = {
       city: "Broken Arrow",
       state: "OK",
       address: "745 N Aspen Ave, Broken Arrow, OK 74012",
+      premium: true,
     },
   ],
   // Source (issue #3): The Mana Refuge from the owner's screenshots of the Wizards event locator;
@@ -207,7 +210,6 @@ const rawSchedule = {
       venue: "2d6-games",
       format: "Standard",
       fee: 28,
-      invites: 1,
     },
     {
       id: "5oz-knights-2026-12-13",
@@ -216,7 +218,6 @@ const rawSchedule = {
       startTime: "13:00",
       venue: "5oz-knights",
       format: "Standard",
-      invites: 1,
     },
     {
       id: "oinkers-island-2026-12-13",
@@ -226,7 +227,6 @@ const rawSchedule = {
       venue: "oinkers-island",
       format: "Limited",
       fee: 60,
-      invites: 1,
     },
     {
       id: "mana-refuge-2026-12-19",
@@ -236,7 +236,6 @@ const rawSchedule = {
       venue: "mana-refuge",
       format: "Standard",
       fee: 25,
-      invites: 1,
     },
     {
       id: "nevermore-books-2026-12-19",
@@ -246,7 +245,6 @@ const rawSchedule = {
       venue: "nevermore-books",
       format: "Standard",
       fee: 15,
-      invites: 1,
     },
     {
       id: "mana-refuge-2027-01-16",
@@ -256,7 +254,6 @@ const rawSchedule = {
       venue: "mana-refuge",
       format: "Standard",
       fee: 25,
-      invites: 1,
     },
     {
       id: "nevermore-books-2027-01-16",
@@ -266,7 +263,6 @@ const rawSchedule = {
       venue: "nevermore-books",
       format: "Standard",
       fee: 15,
-      invites: 1,
     },
     {
       id: "oinkers-island-2027-01-17",
@@ -275,7 +271,6 @@ const rawSchedule = {
       startTime: "11:00",
       venue: "oinkers-island",
       format: "Standard",
-      invites: 1,
     },
     {
       id: "oinkers-island-2027-01-31",
@@ -285,7 +280,6 @@ const rawSchedule = {
       venue: "oinkers-island",
       format: "Limited",
       fee: 60,
-      invites: 1,
     },
     {
       id: "mana-refuge-2027-02-20",
@@ -295,7 +289,6 @@ const rawSchedule = {
       venue: "mana-refuge",
       format: "Limited",
       fee: 50,
-      invites: 1,
     },
     {
       id: "nevermore-books-2027-02-20",
@@ -305,7 +298,6 @@ const rawSchedule = {
       venue: "nevermore-books",
       format: "Standard",
       fee: 15,
-      invites: 1,
     },
   ],
 };

@@ -17,7 +17,7 @@ function rcq(overrides: Partial<Rcq> = {}): Rcq {
     state: "OK",
     address: "1 Main St, Tulsa, OK",
     format: "Modern",
-    invites: 1,
+    premium: false,
     ...overrides,
   };
 }
@@ -163,21 +163,23 @@ describe("all-day entries", () => {
 
 describe("titles, location, description and link", () => {
   it("describe an RCQ", () => {
-    const entry = single(rcqEntry(rcq({ fee: 25.5, invites: 2, link: "https://example.com/a" })));
+    const entry = single(
+      rcqEntry(rcq({ fee: 25.5, premium: true, link: "https://example.com/a" })),
+    );
     expect(valueOf(entry, "SUMMARY")).toBe("RCQ – The Shop (Modern)");
     expect(valueOf(entry, "LOCATION")).toBe("The Shop\\, 1 Main St\\, Tulsa\\, OK");
-    expect(valueOf(entry, "DESCRIPTION")).toBe("Entry fee: $25.50\\n2 invites");
+    expect(valueOf(entry, "DESCRIPTION")).toBe("Entry fee: $25.50");
     expect(valueOf(entry, "URL")).toBe("https://example.com/a");
   });
 
-  it("format a whole fee without cents and say 1 invite", () => {
+  it("format a whole fee without cents", () => {
     const entry = single(rcqEntry(rcq({ fee: 25 })));
-    expect(valueOf(entry, "DESCRIPTION")).toBe("Entry fee: $25\\n1 invite");
+    expect(valueOf(entry, "DESCRIPTION")).toBe("Entry fee: $25");
     expect(valueOf(entry, "URL")).toBeUndefined();
   });
 
-  it("leave out an unknown fee", () => {
-    expect(valueOf(single(rcqEntry(rcq())), "DESCRIPTION")).toBe("1 invite");
+  it("have no description without a fee: the Invites are not listed", () => {
+    expect(valueOf(single(rcqEntry(rcq())), "DESCRIPTION")).toBeUndefined();
   });
 
   it("title an RC, with venue and city, or city alone", () => {
