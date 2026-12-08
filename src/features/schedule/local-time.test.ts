@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { localDateOf, timeZoneAbbreviation } from "./local-time";
 
+describe("the test machine's own zone", () => {
+  it("is not a US zone, so no schedule test can pass by relying on it", () => {
+    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe("Asia/Tokyo");
+  });
+});
+
 describe("localDateOf", () => {
   it("gives the calendar day an instant falls on in a zone", () => {
     const instant = new Date("2026-12-20T05:59:59Z");

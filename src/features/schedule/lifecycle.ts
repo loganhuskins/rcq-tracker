@@ -4,7 +4,7 @@ import {
   type NationalEvent,
   type Rcq,
   type Round,
-  type ScheduleData,
+  type Schedule,
 } from "./schedule-schema";
 
 /** What the page shows for RCQs: a Displayed round with its RCQs, or no Round left. */
@@ -22,13 +22,14 @@ type RcqSchedule =
 type SchedulePage = {
   readonly rcqs: RcqSchedule;
   /**
-   * RCs that are always visible: earlier RCs not yet held (fed by a Round that has ended) in date
-   * order, then the Relevant RCs. With no Round left, only the next upcoming RC.
+   * RCs that are always visible, in date order: every upcoming RC that starts on or before the last
+   * Relevant RC (earlier RCs not yet held, RCs no Round feeds, and the Relevant RCs). With no
+   * Round left, or no upcoming Relevant RC, only the next upcoming RC.
    */
   readonly visibleRcs: readonly NationalEvent[];
-  /** The visible RCs that are Relevant RCs; empty with no Round left. */
+  /** The upcoming Relevant RCs; empty with no Round left. */
   readonly relevantRcs: readonly NationalEvent[];
-  /** Upcoming RCs after the Relevant ones, under "Future seasons". */
+  /** Every upcoming RC that is not visible, in date order, under "Future seasons". */
   readonly futureRcs: readonly NationalEvent[];
   readonly nextSpotlight: NationalEvent | undefined;
   readonly moreSpotlights: readonly NationalEvent[];
@@ -60,27 +61,24 @@ function splitRcqs(rcqs: readonly Rcq[], round: Round, now: Date): RcqSchedule {
 
 function splitRcs(
   upcoming: readonly NationalEvent[],
-  rounds: readonly Round[],
   displayed: Round | undefined,
 ): Pick<SchedulePage, "visibleRcs" | "relevantRcs" | "futureRcs"> {
-  if (displayed === undefined) {
-    return { visibleRcs: upcoming.slice(0, 1), relevantRcs: [], futureRcs: upcoming.slice(1) };
+  const relevantRcs =
+    displayed === undefined ? [] : upcoming.filter((event) => displayed.feeds.includes(event.id));
+  const lastRelevant = relevantRcs.at(-1);
+  if (lastRelevant === undefined) {
+    return { visibleRcs: upcoming.slice(0, 1), relevantRcs, futureRcs: upcoming.slice(1) };
   }
-  const endedRoundFeeds = new Set(
-    rounds.filter((round) => round.endDate < displayed.endDate).flatMap((round) => round.feeds),
-  );
-  const relevantRcs = upcoming.filter((event) => displayed.feeds.includes(event.id));
-  const earlierRcs = upcoming.filter((event) => endedRoundFeeds.has(event.id));
-  const shown = new Set([...relevantRcs, ...earlierRcs]);
+  const isVisible = (event: NationalEvent): boolean => event.firstDay <= lastRelevant.firstDay;
   return {
-    visibleRcs: [...earlierRcs, ...relevantRcs],
+    visibleRcs: upcoming.filter(isVisible),
     relevantRcs,
-    futureRcs: upcoming.filter((event) => !shown.has(event)),
+    futureRcs: upcoming.filter((event) => !isVisible(event)),
   };
 }
 
 /** Everything the page shows, as a pure function of the data and an instant. */
-export function lifecycle(data: ScheduleData, now: Date): SchedulePage {
+export function lifecycle(data: Schedule, now: Date): SchedulePage {
   const today = localDateOf(now, defaultTimeZone);
   const displayed = data.rounds
     .filter((round) => round.endDate >= today)
@@ -88,7 +86,7 @@ export function lifecycle(data: ScheduleData, now: Date): SchedulePage {
   const spotlights = upcomingNationalEvents(data.spotlights, today);
   return {
     rcqs: displayed === undefined ? { status: "no-round" } : splitRcqs(data.rcqs, displayed, now),
-    ...splitRcs(upcomingNationalEvents(data.rcs, today), data.rounds, displayed),
+    ...splitRcs(upcomingNationalEvents(data.rcs, today), displayed),
     nextSpotlight: spotlights[0],
     moreSpotlights: spotlights.slice(1),
   };

@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { schedule } from "./schedule-data";
+import { realSchedule } from "./schedule-data";
 
 describe("the schedule data", () => {
   it("lists the two verified Rounds and the RCs each feeds", () => {
     expect(
-      schedule.rounds.map((round) => [round.label, round.startDate, round.endDate, round.feeds]),
+      realSchedule.rounds.map((round) => [
+        round.label,
+        round.startDate,
+        round.endDate,
+        round.feeds,
+      ]),
     ).toEqual([
       ["2026–27 · Round 2", "2026-08-15", "2026-11-29", ["st-louis", "san-diego"]],
       ["2026–27 · Round 3", "2026-12-12", "2027-03-07", ["louisville", "richmond"]],
@@ -12,7 +17,7 @@ describe("the schedule data", () => {
   });
 
   it("lists the eight RCs in date order with their verified dates", () => {
-    expect(schedule.rcs.map((rc) => [rc.title, rc.firstDay, rc.lastDay, rc.format])).toEqual([
+    expect(realSchedule.rcs.map((rc) => [rc.title, rc.firstDay, rc.lastDay, rc.format])).toEqual([
       ["St. Louis, MO", "2027-01-22", "2027-01-24", "Standard"],
       ["San Diego, CA", "2027-02-05", "2027-02-07", "Standard"],
       ["Louisville, KY", "2027-04-16", "2027-04-18", "Pioneer"],
@@ -26,7 +31,7 @@ describe("the schedule data", () => {
 
   it("lists the five Spotlights, with no name for Washington", () => {
     expect(
-      schedule.spotlights.map((event) => [
+      realSchedule.spotlights.map((event) => [
         event.title,
         event.subtitle,
         event.firstDay,
@@ -42,7 +47,7 @@ describe("the schedule data", () => {
   });
 
   it("lists Hinton's 5oz Knights with no fee, and the owner's two Lawton RCQs, all in Round 3", () => {
-    const hinton = schedule.rcqs.find((rcq) => rcq.city === "Hinton");
+    const hinton = realSchedule.rcqs.find((rcq) => rcq.city === "Hinton");
     expect(hinton).toMatchObject({
       id: "5oz-knights-2026-12-13",
       state: "OK",
@@ -55,13 +60,13 @@ describe("the schedule data", () => {
     expect(hinton?.link).toBeUndefined();
 
     expect(
-      schedule.rcqs.map((rcq) => [rcq.round, rcq.date, rcq.startTime, rcq.venue, rcq.format]),
+      realSchedule.rcqs.map((rcq) => [rcq.round, rcq.date, rcq.startTime, rcq.venue, rcq.format]),
     ).toEqual([
       ["round-3", "2026-12-13", "13:00", "5oz Knights", "Standard"],
       ["round-3", "2026-12-19", "13:00", "The Mana Refuge", "Standard"],
       ["round-3", "2027-01-16", "13:00", "The Mana Refuge", "Standard"],
     ]);
-    for (const rcq of schedule.rcqs.filter((entry) => entry.city === "Lawton")) {
+    for (const rcq of realSchedule.rcqs.filter((entry) => entry.city === "Lawton")) {
       expect(rcq).toMatchObject({
         city: "Lawton",
         state: "OK",

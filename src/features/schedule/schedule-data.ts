@@ -1,4 +1,4 @@
-import { parseScheduleData, type ScheduleData } from "./schedule-schema";
+import { parseScheduleData, type Schedule } from "./schedule-schema";
 
 const scgCon = "https://scgcon.starcitygames.com/event/";
 const spotlightLink = "https://magic.gg/spotlight";
@@ -190,11 +190,11 @@ const rawSchedule = {
   ],
 };
 
-function loadSchedule(raw: unknown): ScheduleData {
+function loadSchedule(raw: unknown): Schedule {
   const result = parseScheduleData(raw);
   if (!result.ok) throw new Error(`Invalid schedule data:\n${result.message}`);
   return result.data;
 }
 
 /** The schedule the page shows, validated when this module loads so bad data fails the build. */
-export const schedule: ScheduleData = loadSchedule(rawSchedule);
+export const realSchedule: Schedule = loadSchedule(rawSchedule);

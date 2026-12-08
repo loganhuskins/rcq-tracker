@@ -1,5 +1,5 @@
-import { schedule } from "./schedule-data";
-import type { Rcq, ScheduleData } from "./schedule-schema";
+import { realSchedule } from "./schedule-data";
+import type { Rcq, Schedule } from "./schedule-schema";
 
 /** Test fixture only: sample RCQs for tests. Production code must not import this file. */
 function sample(
@@ -35,4 +35,4 @@ const sampleRcqs: readonly Rcq[] = [
   sample("sample-early-2", "2026-12-19", "Stillwater Gaming", "Stillwater", "Limited", 2),
 ];
 
-export const sampleSchedule: ScheduleData = { ...schedule, rcqs: sampleRcqs };
+export const sampleSchedule: Schedule = { ...realSchedule, rcqs: sampleRcqs };
