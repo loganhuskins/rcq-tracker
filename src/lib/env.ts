@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-const DEV_DATABASE_PATH = "./data/dev.db";
-
 const portSchema = (defaultPort: number) =>
   z.coerce.number().int().min(1).max(65535).default(defaultPort);
 
@@ -10,54 +8,37 @@ type PortDefaults = { port: number; e2ePort: number };
 /** The ports used when `PORT` / `E2E_PORT` are unset. The Integration checkout keeps these. */
 export const DEFAULT_PORTS: PortDefaults = { port: 3000, e2ePort: 3100 };
 
-const baseShape = (defaults: PortDefaults) => ({
-  PORT: portSchema(defaults.port),
-  E2E_PORT: portSchema(defaults.e2ePort),
-});
+// Empty means the root of a domain; otherwise `/name` or `/a/b`, with no trailing slash.
+const basePathSchema = z
+  .string()
+  .regex(/^(?:\/[A-Za-z0-9._~-]+)*$/, "must be empty or start with / and not end with /")
+  .default("");
 
-/** Env variable names to the camelCase config the rest of the App reads. */
-const toConfig = (env: { DATABASE_PATH: string; PORT: number; E2E_PORT: number }) => ({
-  databasePath: env.DATABASE_PATH,
-  port: env.PORT,
-  e2ePort: env.E2E_PORT,
-});
-
-const developmentSchema = (defaults: PortDefaults) =>
+const configSchema = (defaults: PortDefaults) =>
   z
     .object({
-      ...baseShape(defaults),
-      DATABASE_PATH: z.string().min(1).default(DEV_DATABASE_PATH),
+      PORT: portSchema(defaults.port),
+      E2E_PORT: portSchema(defaults.e2ePort),
+      BASE_PATH: basePathSchema,
     })
-    .transform(toConfig);
-
-const productionSchema = (defaults: PortDefaults) =>
-  z
-    .object({
-      ...baseShape(defaults),
-      DATABASE_PATH: z.string().min(1),
-    })
-    .transform(toConfig);
+    .transform((env) => ({ port: env.PORT, e2ePort: env.E2E_PORT, basePath: env.BASE_PATH }));
 
 /** The validated settings, derived from the schema so the two cannot drift. */
-type Config = z.output<ReturnType<typeof developmentSchema>>;
+type Config = z.output<ReturnType<typeof configSchema>>;
 
 type ParseEnvResult = { ok: true; config: Config } | { ok: false; errors: string[] };
 
 /**
- * Parse an env object into a typed config. Pure: pass `process.env` at the edge.
- * Production (NODE_ENV=production) requires DATABASE_PATH; anything else is development.
- * An empty string counts as invalid, not unset. `portDefaults` replaces 3000/3100 when the
- * ports are unset (see `src/lib/checkout-ports.ts`).
+ * Parse an env object into a typed config. Pure: pass `process.env` at the edge. Only the dev
+ * and e2e ports and `BASE_PATH` (a build-time variable) are read. An empty port counts as
+ * invalid, not unset; an empty `BASE_PATH` is the root. `portDefaults` replaces 3000/3100 when the ports are unset (see
+ * `src/lib/checkout-ports.ts`).
  */
 export function parseEnv(
   env: Record<string, string | undefined>,
   portDefaults: PortDefaults = DEFAULT_PORTS,
 ): ParseEnvResult {
-  const schema =
-    env["NODE_ENV"] === "production"
-      ? productionSchema(portDefaults)
-      : developmentSchema(portDefaults);
-  const parsed = schema.safeParse(env);
+  const parsed = configSchema(portDefaults).safeParse(env);
   if (!parsed.success) {
     return {
       ok: false,
@@ -83,19 +64,4 @@ export function loadConfig(
 ): LoadConfigResult {
   const result = parseEnv(env, portDefaults);
   return result.ok ? result : { ok: false, error: formatEnvErrors(result.errors) };
-}
-
-let cached: Config | undefined;
-
-/**
- * The validated config for this process. Throws once, at first use, naming every bad variable:
- * an App that cannot read its configuration must not start. Code that has to report a bad
- * configuration instead (the health route) calls `loadConfig(process.env)`.
- */
-export function getConfig(): Config {
-  if (cached) return cached;
-  const result = loadConfig(process.env);
-  if (!result.ok) throw new Error(result.error);
-  cached = result.config;
-  return cached;
 }

@@ -1,8 +1,44 @@
-# TypeScript App Template
+# Oklahoma RCQ Circuit
 
-A private starting point for independent, self-hosted TypeScript web apps. This repo is the Template; each new project is an App generated from it.
+A public schedule of local Magic: The Gathering RCQs, mainly in Oklahoma, with the US national events they sit beside. This repo is an App generated from the Template.
 
 ## Language
+
+### Schedule
+
+**RCQ**:
+A Regional Championship Qualifier: one local tournament at a venue on a date, whose top finishers earn Invites.
+_Avoid_: Qualifier, local event
+
+**Round**:
+A dated stretch of a season in which every RCQ feeds the same Regional Championships, labelled like "2026–27 · Round 3".
+_Avoid_: Cycle, qualifying window
+
+**Displayed round**:
+The earliest Round that has not ended, which may not have started yet; the only Round the schedule shows.
+_Avoid_: Active round, current round
+
+**Invite**:
+A place at a Regional Championship earned at an RCQ. An RCQ awards one, or two when that is confirmed. Official sources call it a qualification.
+_Avoid_: Qualification, slot
+
+**Regional Championship (RC)**:
+A US tournament that Invites lead to.
+_Avoid_: Regional, destination
+
+**Relevant RC**:
+An RC that the Displayed round's Invites are for.
+
+**Spotlight**:
+A US Magic Spotlight Series event.
+
+**National event**:
+An RC or a Spotlight.
+
+**Past event**:
+An RCQ of the Displayed round whose local calendar day has ended.
+
+### Template
 
 **Template**:
 This repository: the shared starting point that Apps are generated from.

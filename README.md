@@ -1,12 +1,12 @@
-# typescript-app-template
+# rcq-tracker
 
-A private GitHub template repository for self-hosted TypeScript web apps. It holds one Next.js App Router application at the root, wired end to end with a database, lint, format, tests and agent instructions, so every App starts from the same verified foundation. See `GLOSSARY.md` for the vocabulary and `docs/adr/` for the decisions.
+A Static App: a prerendered Next.js App Router site with no runtime backend. `pnpm build` writes plain HTML, CSS and JavaScript to `out/`, and any static host can serve it. See `GLOSSARY.md` for the vocabulary and `docs/adr/` for the decisions.
 
 ## Stack
 
-- Node 26, pnpm 12, Next.js 16 (App Router), React 19, TypeScript 7 (strict)
+- Node 26, pnpm 12, Next.js 16 (App Router, `output: "export"`), React 19, TypeScript 7 (strict)
 - Tailwind CSS 4 and shadcn/ui
-- SQLite through Drizzle ORM and better-sqlite3, Zod 4 for validation
+- Zod 4 for validation
 - Vitest and Playwright for tests
 - Oxlint (type-aware) and Oxfmt for lint and format, Fallow and ast-grep for analysis
 
@@ -15,9 +15,8 @@ All dependencies are pinned to exact versions.
 ## Prerequisites
 
 - [mise](https://mise.jdx.dev/getting-started.html), activated in your shell. It is the one supported way to get Node and pnpm: `mise.toml` pins Node 26.13.1 (the `engines.node` field in `package.json`) and pnpm 12.23.0 (the `packageManager` field), and `mise install` installs both.
-- Docker with Compose, for `pnpm check:container` and the Docker section
 
-`scripts/doctor` checks the machine: Node and pnpm versions, mise, Docker and the Playwright Chromium build. It prints the fix for each failed check and exits non-zero. It is a shell script, so it runs when pnpm itself is broken.
+`scripts/doctor` checks the machine: Node and pnpm versions, mise and the Playwright Chromium build. It prints the fix for each failed check and exits non-zero. It is a shell script, so it runs when pnpm itself is broken.
 
 ## Quick start
 
@@ -32,20 +31,9 @@ pnpm check      # format check, lint, glossary check, typecheck, unit tests
 
 Run `pnpm check:full` before opening a pull request.
 
-## Creating an App
+## Setup record
 
-1. On GitHub, choose "Use this template" and create a private repository named after your App (lowercase letters, digits and single hyphens, for example `my-app`). Clone it.
-2. Run `pnpm install --frozen-lockfile`, then set the App up with `pnpm init:project`. Setup chooses the App's Profile (Static or Server, once; see ADR 0007), replaces the Template's name in the package name (`package.json`), this README's title, the `AGENTS.md` title, the compose image names, the `op://` references in `deploy/secrets.op.env` and the page title (`src/app/layout.tsx`), deletes the Template-only setup machinery (`src/setup/` and the `test:setup` script), and prints the Profile and each changed line. It then writes the setup record `config/setup.json` (`{ name, profile, hosting }`); commit it. Review the output with `git diff`, then commit.
-   - Interactive: `pnpm init:project` in a terminal asks for the name, the Profile and, for Static, the hosting. It asks only for what you did not pass as a flag. `--interactive` forces the questions where no terminal is detected, so piped answers work.
-   - Unattended: pass every choice as a flag, for example `pnpm init:project my-app --profile server`. The flags are the positional name, `--profile static|server` and `--hosting github-pages|static` (Static only). With no terminal, `pnpm init:project my-app` stays a Server setup. Any other missing choice is an error that names the flag and shows an example command.
-   - Every input is checked before any file changes: an invalid name, Profile or hosting, or `--hosting` with `--profile server`, fails and changes nothing. A bad `package.json` fails the same way.
-   - Repeating setup with the same choices exits 0 and changes nothing. Repeating it with a different name, Profile or hosting fails, names the current choices and changes nothing: setup never converts an established App.
-   - A Static setup deletes the Server-only files and the Static overlay's own folder, copies the overlay in (`src/setup/static/`: CI workflow, README, AGENTS.md, development docs, `.gitignore` and the Static code), installs and runs `pnpm check`. `--hosting github-pages` then adds `src/setup/github-pages/` on top: a `deploy-pages` CI job, `docs/development/github-pages.md` with the owner's manual steps, and a README section. Setup never publishes, pushes or changes repository settings.
-   - If the install or `pnpm check` fails after a Static setup has written its files, setup says so and prints how to restore the tree (`git checkout -- . && git clean -fd`) before you run it again.
-3. CI checks that you did. In any repository whose name is not the Template's, the first CI step runs `git grep` for the Template's name and fails on any match. The exceptions: `src/lib/init-project.ts` (the constant the script replaces) and `.github/workflows/ci.yml` (the check itself). Every setup deletes `src/setup/`, whose overlay files carry the name. The lockfile and docs never contain the name. The step is skipped in the Template.
-4. Remove the Example feature: follow `docs/development/removing-the-example-feature.md`.
-
-You do not create labels. CI's `labels` job creates the triage and `release:*` labels on every push to `main`, so they exist at the latest after your first push to `main`, and usually already after the commit GitHub makes when generating the repository. See "Labels" in `docs/development/releasing.md`.
+`pnpm init:project` set this App up once. It renamed the Template to this App, removed what a Static App does not need, and wrote the setup record `config/setup.json` (`{ name, profile, hosting }`). Running it again with the same choices changes nothing; it never converts an App to another Profile. CI fails while the Template's name is still present anywhere but `src/lib/init-project.ts` and `.github/workflows/ci.yml`.
 
 ## Worktree workflow
 
@@ -53,50 +41,42 @@ Feature work happens in one git worktree per issue, so the Integration checkout 
 
 ## Scripts
 
-| Script                                                                  | Does                                                                                                                       |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`, `pnpm build`, `pnpm start`                                  | Run, build and serve the App                                                                                               |
-| `pnpm check`                                                            | Format check, lint, glossary check, typecheck and unit tests, while working                                                |
-| `pnpm check:full`                                                       | `check`, then integration and e2e tests, the build and Fallow, before a pull request                                       |
-| `pnpm format`, `pnpm lint:fix`                                          | Rewrite files (the checks never do)                                                                                        |
-| `pnpm test`, `pnpm test:unit`, `pnpm test:integration`, `pnpm test:e2e` | Tests (see below)                                                                                                          |
-| `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:studio`                 | Database (see below)                                                                                                       |
-| `pnpm health`                                                           | Call `/api/health` on the running App                                                                                      |
-| `pnpm fallow`, `pnpm lint:glossary`, `pnpm ast-grep`                    | Code analysis (`docs/development/analysis.md`)                                                                             |
-| `pnpm check:container`                                                  | Build and start the compose stack, run e2e against it, recreate it, check the data survived (`docs/development/docker.md`) |
-| `pnpm init:project <name>`                                              | Rename a new App (see "Creating an App")                                                                                   |
-
-## Example feature
-
-The Example feature is a to-do list of Tasks (`src/features/tasks/`, page at `/`). You can add a Task (title required, up to 120 characters; optional notes), edit it, mark it done or open again, and delete it; the list survives reloads. Apply the schema first with `pnpm db:migrate`. The Task table is in `src/lib/schema.ts`; its migration is in `drizzle/`.
-
-Every App removes the Example feature before building its own: follow `docs/development/removing-the-example-feature.md`.
+| Script                                               | Does                                                                        |
+| ---------------------------------------------------- | --------------------------------------------------------------------------- |
+| `pnpm dev`                                           | Run the App for development                                                 |
+| `pnpm build`                                         | Prerender every page into the static export in `out/`                       |
+| `pnpm preview`                                       | Serve `out/` with a small static file server, the way a host would          |
+| `pnpm check`                                         | Format check, lint, glossary check, typecheck and unit tests, while working |
+| `pnpm check:full`                                    | `check`, then the e2e tests, the build and Fallow, before a pull request    |
+| `pnpm format`, `pnpm lint:fix`                       | Rewrite files (the checks never do)                                         |
+| `pnpm test`, `pnpm test:unit`, `pnpm test:e2e`       | Tests (see below)                                                           |
+| `pnpm fallow`, `pnpm lint:glossary`, `pnpm ast-grep` | Code analysis (`docs/development/analysis.md`)                              |
+| `pnpm init:project <name>`                           | The setup command; a repeat with the same choices changes nothing           |
 
 ## Configuration
 
-Environment variables are parsed once by `src/lib/env.ts` with Zod; `.env.example` documents each one. `pnpm dev` needs none. Scripts load an optional `.env.local`. In production (`NODE_ENV=production`) `DATABASE_PATH` is required, and the App refuses to start with a message naming any missing or invalid variable.
+Environment variables are parsed once by `src/lib/env.ts` with Zod; `.env.example` documents each one. They are `PORT` and `E2E_PORT` for local servers, and `BASE_PATH` for the build (empty is the root of a domain). The export reads no environment at run time. Scripts load an optional `.env.local`.
 
-## Tests and health
+## Tests
 
-- `pnpm test:unit`: pure functions (Vitest). `pnpm test:integration`: real temporary SQLite files (Vitest, `*.integration.test.ts`). `pnpm test:e2e`: Playwright against its own server on `E2E_PORT` (default 3100), its own database (`data/e2e.db`) and build folder (`.next-e2e`), so it runs beside `pnpm dev`. The e2e server resets and migrates `data/e2e.db` at the start of every run. The suite runs at a desktop and a mobile viewport, and the empty-state check runs at both. A failed e2e test keeps a trace and a screenshot in `test-results/`; open the trace with `pnpm exec playwright show-trace <path>/trace.zip`. The next e2e run clears `test-results/`, so read or copy the trace before rerunning. CI uploads the traces as the `e2e-failures` artifact, even when a retry passes. `pnpm test` runs all three.
-- Set `E2E_BASE_URL` to run the e2e suite against an already running App instead (`pnpm check:container` does this against the Docker image). The empty-state check deletes Tasks only when `E2E_RESET_DATA=1`; see `docs/development/docker.md`.
-- `GET /api/health` runs `SELECT 1` and returns `200 {"status":"ok"}`, or `503` with the error. `pnpm health` calls it on the configured `PORT` and exits non-zero when unhealthy.
+- `pnpm test:unit`: pure functions (Vitest).
+- `pnpm test:e2e`: Playwright against the exported files. It builds a fresh export, serves `out/` with the same static file server as `pnpm preview` on `E2E_PORT` (default 3100), and runs at a desktop and a mobile viewport, so no Next.js server runs. A failed test keeps a trace and a screenshot in `test-results/`; open the trace with `pnpm exec playwright show-trace <path>/trace.zip`. CI uploads the traces as the `e2e-failures` artifact, even when a retry passes.
+- Set `E2E_BASE_URL` to run the e2e suite against an already running copy of the site instead.
+- `pnpm test` runs both.
 
-## Database
+## Export and hosting
 
-`pnpm db:generate` writes migrations from `src/lib/schema.ts` into `drizzle/`, `pnpm db:migrate` applies them, `pnpm db:studio` opens Drizzle Studio on `DATABASE_PATH`. The connection (`src/lib/db.ts`) sets WAL, `foreign_keys = ON` and a 5 second `busy_timeout`.
+`pnpm build` writes the whole site to `out/`: `index.html`, one `<page>/index.html` for each page, and the hashed assets under `_next/`. Nothing else is needed to serve it.
 
-## Docker
+1. Build: `pnpm build`.
+2. Preview: `pnpm preview` serves `out/` on `PORT` (default 3000) with the static file server; run it after `pnpm build`. Open the printed address and click through the pages.
+3. Upload: copy the contents of `out/` to the root of any static host (an object-storage bucket with website hosting, a CDN, or a web server's document root). Serve `index.html` for `/`, and `<page>/index.html` for `/<page>/`.
 
-`docker compose -f deploy/compose.yaml up --build` builds the production image (`deploy/Dockerfile`: `node:26-slim`, standalone output, non-root, `HEALTHCHECK` on `/api/health`), runs the one-off `migrate` service, then starts the App on http://localhost:3000 with data on the named volume `data`. Compose, backup and restore, pinning an image, and 1Password secrets (`deploy/secrets.op.env`) are in `docs/development/docker.md`.
+The site is built for the root of a domain. To host it under a sub-path, set `BASE_PATH` for the build, for example `BASE_PATH=/my-app pnpm build`. Next.js inlines it into the pages and assets, so a different path needs a new build. `pnpm preview` and `pnpm test:e2e` read the same variable and serve the export under that path, so run them with the value you built with.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: a frozen-lockfile install and the Playwright browser, then `pnpm check:full`, the same gate as local work (see `docs/development/analysis.md` for Fallow and ast-grep), plus a separate job that builds the Docker image.
-
-## Release
-
-Every green push to `main` publishes a private image to `ghcr.io/<owner>/<repo>` (lowercased from `github.repository`) tagged `sha-<short>`. A merged PR labelled `release:patch`, `release:minor` or `release:major` also makes a Release: a `v1.2.3` tag, a GitHub Release and the image tags `1.2.3`, `1.2` and `1`, never `latest`. Agents pick the label; see `docs/development/releasing.md`, and `docs/development/docker.md` to pin a Release.
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: the leftover-name check, a frozen-lockfile install and the Playwright browser, then `pnpm check:full`, the same gate as local work (see `docs/development/analysis.md` for Fallow and ast-grep). On every push to `main` its `labels` job creates or resets the five triage labels, so you do not create them; see `docs/agents/triage-labels.md`.
 
 ## Agent tooling
 
@@ -107,3 +87,7 @@ Every green push to `main` publishes a private image to `ghcr.io/<owner>/<repo>`
 Serena, Effect, tRPC and fast-check are not installed (ADR 0006). When to adopt each, and how to turn off Next.js telemetry: `docs/development/optional-tooling.md`.
 
 Agents and contributors: read `AGENTS.md`.
+
+## GitHub Pages
+
+Every green push to `main` deploys the export to GitHub Pages through the `deploy-pages` job in `.github/workflows/ci.yml`. Setup never publishes, pushes or changes repository settings; the one-time steps are yours, listed in `docs/development/github-pages.md`: set the Pages source to GitHub Actions and, for a custom domain, add the domain and its DNS record.

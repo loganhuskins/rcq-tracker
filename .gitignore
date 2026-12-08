@@ -15,15 +15,6 @@ next-env.d.ts
 *.key
 credentials*.json
 
-# Runtime data and SQLite files
-/data/
-*.sqlite
-*.sqlite3
-*.db
-*.db-journal
-*-wal
-*-shm
-
 # Test output
 /test-results/
 /playwright-report/
@@ -32,3 +23,6 @@ credentials*.json
 
 # Feature worktrees (see AGENTS.md#worktrees)
 .claude/worktrees/
+
+# Claude Code local settings
+.claude/settings.local.json

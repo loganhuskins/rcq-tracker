@@ -1,18 +1,10 @@
-// Starts the e2e dev server on a fresh, migrated database.
-// Playwright's `webServer` runs this; the database is reset each run because e2e data persists.
-import { rmSync } from "node:fs";
-import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { openDatabase } from "../src/lib/db.ts";
+// Builds a fresh export and serves it on this checkout's E2E_PORT, under `BASE_PATH` when set. Playwright's `webServer` runs this.
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
 import { loadConfigOrExit } from "./load-config.ts";
-import { runNextDev } from "./run-next-dev.ts";
+import { createStaticServer } from "./static-server.ts";
 
-const { databasePath, e2ePort } = loadConfigOrExit();
-
-for (const suffix of ["", "-wal", "-shm"]) {
-  rmSync(`${databasePath}${suffix}`, { force: true });
-}
-const { sqlite, db } = openDatabase(databasePath);
-migrate(db, { migrationsFolder: "./drizzle" });
-sqlite.close();
-
-runNextDev(e2ePort);
+const { e2ePort, basePath } = loadConfigOrExit();
+const build = spawnSync("pnpm", ["build"], { stdio: "inherit" });
+if (build.status !== 0) process.exit(build.status ?? 1);
+createStaticServer(resolve("out"), basePath).listen(e2ePort);

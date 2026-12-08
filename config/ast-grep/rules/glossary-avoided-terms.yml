@@ -15,7 +15,7 @@ rule:
   # Three spellings of a term as one word of the name: lower (todoList, my_todo), Capitalised
   # (TodoList, taskTodo) and UPPER (TODO_LIST).
   regex: >-
-    (?:^|[^A-Za-z])(?:boilerplate|starter|scaffold|project|service|instance|todo|item|bookmark|mode|flavour|variant|template)s?(?:$|[^a-z])|(?:Boilerplate|Starter|Scaffold|Project|Service|Instance|Todo|Item|Bookmark|Mode|Flavour|Variant|Template)s?(?:$|[^a-z])|(?:^|[^A-Za-z])(?:BOILERPLATE|STARTER|SCAFFOLD|PROJECT|SERVICE|INSTANCE|TODO|ITEM|BOOKMARK|MODE|FLAVOUR|VARIANT|TEMPLATE)S?(?:$|[^A-Z])
+    (?:^|[^A-Za-z])(?:boilerplate|starter|scaffold|project|service|instance|todo|item|bookmark|mode|flavour|variant|template|qualifier|cycle|qualification|slot|regional|destination)s?(?:$|[^a-z])|(?:Boilerplate|Starter|Scaffold|Project|Service|Instance|Todo|Item|Bookmark|Mode|Flavour|Variant|Template|Qualifier|Cycle|Qualification|Slot|Regional|Destination)s?(?:$|[^a-z])|(?:^|[^A-Za-z])(?:BOILERPLATE|STARTER|SCAFFOLD|PROJECT|SERVICE|INSTANCE|TODO|ITEM|BOOKMARK|MODE|FLAVOUR|VARIANT|TEMPLATE|QUALIFIER|CYCLE|QUALIFICATION|SLOT|REGIONAL|DESTINATION)S?(?:$|[^A-Z])
   any:
     - { kind: identifier, inside: { kind: variable_declarator, field: name } }
     - { kind: identifier, inside: { kind: function_declaration, field: name } }

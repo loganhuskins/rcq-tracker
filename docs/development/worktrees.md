@@ -23,14 +23,13 @@ The script then:
 Nothing is shared between worktrees, so no coordination is needed.
 
 - **Ports.** `deriveWorktreePorts` (`src/lib/worktree-ports.ts`) hashes the worktree's absolute path to a dev port (`PORT`) and an e2e port (`E2E_PORT`) in 3100-3999. They are fixed for that path and always differ. When `PORT` or `E2E_PORT` is unset, `pnpm dev` and `pnpm test:e2e` use these in any linked worktree (`.git` is a file), including one Claude Code creates with `isolation: "worktree"`, so no `.env.local` is needed. The Integration checkout (`.git` is a folder) uses 3000 and 3100. A value in `.env.local` or the environment wins. Two paths can in theory hash to the same port; if one does, set the port in `.env.local`.
-- **Databases.** `data/dev.db` (dev) and `data/e2e.db` (e2e) are relative to the worktree and gitignored. Integration tests use a fresh temporary file per suite.
-- **Build output.** `.next` (dev, build) and `.next-e2e` (e2e) live in the worktree.
+- **Build output.** `.next` (dev, build), `.next-e2e` (the e2e dev build) and `out/` (the static export) live in the worktree.
 
 ## Run
 
 ```sh
 pnpm dev            # on this worktree's PORT
-pnpm test           # unit, integration, e2e (on E2E_PORT), beside a running pnpm dev
+pnpm test           # unit and e2e (against the export, on E2E_PORT), beside a running pnpm dev
 pnpm check:full
 ```
 
@@ -44,8 +43,6 @@ Commit, then push and open a PR whose body says `Closes #<issue>`:
 git push -u origin HEAD:<issue>-<slug>
 gh pr create    # body: Closes #<issue>
 ```
-
-Then label it `release:*`, or leave it unlabelled, per `releasing.md`.
 
 Merge PRs with a merge commit, not a squash, so the cleanup safeguards below can tell the branch is merged.
 

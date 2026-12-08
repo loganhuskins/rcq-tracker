@@ -3,94 +3,49 @@ import { formatEnvErrors, loadConfig, parseEnv } from "./env";
 
 describe("formatEnvErrors", () => {
   it("lists one bad variable per line under a heading", () => {
-    expect(formatEnvErrors(["PORT: bad", "DATABASE_PATH: missing"])).toBe(
-      "Invalid environment:\n  - PORT: bad\n  - DATABASE_PATH: missing",
+    expect(formatEnvErrors(["PORT: bad", "E2E_PORT: bad"])).toBe(
+      "Invalid environment:\n  - PORT: bad\n  - E2E_PORT: bad",
     );
   });
 });
 
 describe("loadConfig", () => {
-  it("returns the config for a valid env", () => {
-    expect(loadConfig({ DATABASE_PATH: "/tmp/x.db" })).toEqual({
+  it("needs no variables and falls back to the default ports", () => {
+    expect(loadConfig({})).toEqual({
       ok: true,
-      config: { databasePath: "/tmp/x.db", port: 3000, e2ePort: 3100 },
+      config: { port: 3000, e2ePort: 3100, basePath: "" },
     });
   });
 
   it("returns the formatted problem instead of throwing for an invalid env", () => {
-    const result = loadConfig({ NODE_ENV: "production" });
+    const result = loadConfig({ PORT: "x" });
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toContain("DATABASE_PATH");
+    if (!result.ok) expect(result.error).toContain("Invalid environment:\n  - PORT");
   });
 });
 
-describe("parseEnv in development", () => {
-  it("needs no variables and falls back to defaults", () => {
-    const result = parseEnv({ NODE_ENV: "development" });
-    expect(result).toEqual({
+describe("parseEnv", () => {
+  it("reads provided ports", () => {
+    expect(parseEnv({ PORT: "3456", E2E_PORT: "3457" })).toEqual({
       ok: true,
-      config: { databasePath: "./data/dev.db", port: 3000, e2ePort: 3100 },
+      config: { port: 3456, e2ePort: 3457, basePath: "" },
     });
   });
 
-  it("treats an unset NODE_ENV as development", () => {
-    expect(parseEnv({}).ok).toBe(true);
+  it("needs nothing in production either", () => {
+    expect(parseEnv({ NODE_ENV: "production" }).ok).toBe(true);
   });
 
-  it("reads provided values", () => {
-    const result = parseEnv({
-      DATABASE_PATH: "/tmp/x.db",
-      PORT: "3456",
-      E2E_PORT: "3457",
-    });
-    expect(result).toEqual({
-      ok: true,
-      config: { databasePath: "/tmp/x.db", port: 3456, e2ePort: 3457 },
-    });
-  });
-});
-
-describe("parseEnv in production", () => {
-  it("requires DATABASE_PATH and names it in the error", () => {
-    const result = parseEnv({ NODE_ENV: "production" });
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0]).toContain("DATABASE_PATH");
-    }
-  });
-
-  it("defaults the ports when DATABASE_PATH is set", () => {
-    const result = parseEnv({ NODE_ENV: "production", DATABASE_PATH: "/data/app.db" });
-    expect(result).toEqual({
-      ok: true,
-      config: { databasePath: "/data/app.db", port: 3000, e2ePort: 3100 },
-    });
-  });
-});
-
-describe("parseEnv invalid values", () => {
   it.each(["abc", "0", "70000", "3000.5", ""])("rejects PORT=%j and names PORT", (port) => {
     const result = parseEnv({ PORT: port });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.errors.join("\n")).toContain("PORT");
   });
 
-  it("rejects an invalid E2E_PORT and names E2E_PORT", () => {
-    const result = parseEnv({ E2E_PORT: "nope" });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.join("\n")).toContain("E2E_PORT");
-  });
-
   it("reports every bad variable at once", () => {
-    const result = parseEnv({ NODE_ENV: "production", PORT: "x", E2E_PORT: "y" });
+    const result = parseEnv({ PORT: "x", E2E_PORT: "y" });
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      const text = result.errors.join("\n");
-      expect(text).toContain("DATABASE_PATH");
-      expect(text).toContain("PORT");
-      expect(text).toContain("E2E_PORT");
-    }
+    if (!result.ok) expect(result.errors).toHaveLength(2);
   });
 });
 
@@ -104,4 +59,24 @@ describe("port defaults", () => {
     const result = parseEnv({ PORT: "4000", E2E_PORT: "4100" }, { port: 3200, e2ePort: 3650 });
     expect(result.ok && [result.config.port, result.config.e2ePort]).toEqual([4000, 4100]);
   });
+});
+
+describe("BASE_PATH", () => {
+  it("is empty, the root, when unset or empty", () => {
+    expect(parseEnv({})).toMatchObject({ ok: true, config: { basePath: "" } });
+    expect(parseEnv({ BASE_PATH: "" })).toMatchObject({ ok: true, config: { basePath: "" } });
+  });
+
+  it.each(["/my-app", "/docs/my-app"])("accepts %s", (basePath) => {
+    expect(parseEnv({ BASE_PATH: basePath })).toMatchObject({ ok: true, config: { basePath } });
+  });
+
+  it.each(["my-app", "/my-app/", "/", "/my app", "//my-app"])(
+    "rejects %j and names BASE_PATH",
+    (value) => {
+      const result = parseEnv({ BASE_PATH: value });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.errors.join("\n")).toContain("BASE_PATH");
+    },
+  );
 });

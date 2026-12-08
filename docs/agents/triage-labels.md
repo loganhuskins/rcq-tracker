@@ -12,4 +12,4 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
-CI creates these labels: `ci.yml`'s `labels` job creates or resets each one, with its colour and description, on every push to `main` (see "Labels" in `docs/development/releasing.md`). To change the vocabulary, edit the "Label in our tracker" column and the job's list together.
+CI creates these labels: `ci.yml`'s `labels` job creates or resets each one, with its colour and description, on every push to `main`, never on a pull request, using `GITHUB_TOKEN` with `issues: write` only. The list in the job is the single source of truth: a colour or description edited by hand is reset on the next push. Labels not on the list are never changed or deleted. To change the vocabulary, edit the "Label in our tracker" column and the job's list together.
