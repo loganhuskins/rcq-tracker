@@ -147,7 +147,7 @@ const rawSchedule = {
       link: spotlightLink,
     },
   ],
-  // Each venue once. Address from the store's own site or the Wizards event locator.
+  // Each venue once. Address from the store's own site or its Wizards event locator listing.
   venues: [
     {
       id: "5oz-knights",
@@ -164,7 +164,8 @@ const rawSchedule = {
       address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
     },
   ],
-  // Source: the owner (issue #3): screenshots of the Wizards event locator and the organisers' posts.
+  // Source (issue #3): The Mana Refuge from the owner's screenshots of the Wizards event locator;
+  // 5oz Knights' date, time and format from the owner, its address from the store's site.
   // How to add one: docs/development/adding-events.md.
   rcqs: [
     {

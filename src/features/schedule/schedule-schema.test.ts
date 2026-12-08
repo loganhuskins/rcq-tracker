@@ -221,7 +221,7 @@ describe("ids and links that end up in calendar files", () => {
 
   it("names the rule in the message", () => {
     expect(problemsOf(data({ rcq: { id: "has,comma" } }))).toEqual([
-      'rcq "has,comma": id must be a lowercase slug like mana-refuge-2026-12-19',
+      'rcq "has,comma": id must be a lowercase slug: words joined by single hyphens',
     ]);
   });
 
@@ -302,14 +302,36 @@ describe("venues", () => {
   });
 
   it.each(["Mana Refuge", "mana_refuge", "mana-refuge-"])("rejects the venue id %j", (id) => {
-    const lines = problemsOf(data({ venue: { id }, rcq: { venue: id } }));
-    expect(lines.some((line) => line.includes("id must be a lowercase slug"))).toBe(true);
+    const lines = problemsOf(data({ venue: { id } }));
+    expect(lines).toEqual([
+      `venue ${JSON.stringify(id)}: id must be a lowercase slug: words joined by single hyphens`,
+      `${rcqName}: venue "mana-refuge" is not a listed venue`,
+    ]);
   });
 
   it("reports a bad venue once, not again for the RCQs that name it", () => {
     const lines = problemsOf(data({ venue: { state: "" } }));
     expect(lines).toHaveLength(1);
     expect(lines[0]?.startsWith(`${venueName}: state `)).toBe(true);
+  });
+
+  it.each(["", "  mana-refuge ", "The Mana Refuge"])(
+    "rejects an RCQ whose venue is %j, not a venue id",
+    (reference) => {
+      const lines = problemsOf(data({ rcq: { venue: reference } }));
+      expect(lines).toHaveLength(1);
+      expect(lines[0]?.startsWith(`${rcqName}: venue `)).toBe(true);
+    },
+  );
+
+  it("still checks the id and Round of an RCQ whose venue is bad", () => {
+    const lines = problemsOf(
+      data({ venue: { timezone: "US/Central" }, rcq: { round: "round-9", id: "louisville" } }),
+    );
+    expect(lines).toHaveLength(3);
+    expect(lines[0]?.startsWith(`${venueName}: timezone `)).toBe(true);
+    expect(lines).toContain('rcq "louisville": id is already used by rc "louisville"');
+    expect(lines).toContain('rcq "louisville": round "round-9" does not exist');
   });
 
   it("accepts a venue no RCQ uses yet", () => {

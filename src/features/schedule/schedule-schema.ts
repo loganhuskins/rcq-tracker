@@ -26,7 +26,7 @@ const text = z.string().trim().min(1, "must not be empty");
 /** An id becomes part of a calendar UID, so it is a slug: lowercase words joined by single hyphens. */
 const entryId = z
   .string()
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be a lowercase slug like mana-refuge-2026-12-19");
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be a lowercase slug: words joined by single hyphens");
 /** Printable ASCII only: a link goes into a calendar file as written, so it must be percent-encoded already. */
 const webLink = z
   .string()
@@ -74,7 +74,8 @@ const listedRcqSchema = z
     date: isoDate,
     startTime: clockTime,
     endTime: clockTime.optional(),
-    venue: text,
+    /** The id of a listed venue. */
+    venue: entryId,
     format: z.enum(formats),
     fee: fee.optional(),
     /** 1, or 2 only when confirmed. */
@@ -176,7 +177,10 @@ function parseEntries<Output>(
   return result;
 }
 
-function duplicateIdProblems(data: Schedule): string[] {
+/** The schedule before venues are filled in, so an RCQ with a bad venue is still checked. */
+type Listing = Omit<Schedule, "rcqs"> & { readonly rcqs: readonly ListedRcq[] };
+
+function duplicateIdProblems(data: Listing): string[] {
   const problems: string[] = [];
   const roundIds = new Set<string>();
   for (const round of data.rounds) {
@@ -228,7 +232,7 @@ function resolveVenues(
   return resolved;
 }
 
-function rcqRoundProblems(data: Schedule, invalidRoundIds: Set<string>): string[] {
+function rcqRoundProblems(data: Listing, invalidRoundIds: Set<string>): string[] {
   const problems: string[] = [];
   for (const rcq of data.rcqs) {
     const round = data.rounds.find((candidate) => candidate.id === rcq.round);
@@ -283,6 +287,7 @@ export function parseScheduleData(raw: unknown): ParseResult {
     spotlights: spotlights.values,
     rcqs: resolved.rcqs,
   };
+  const listing: Listing = { ...data, rcqs: rcqs.values };
   const problems = [
     ...rounds.problems,
     ...rcs.problems,
@@ -290,8 +295,8 @@ export function parseScheduleData(raw: unknown): ParseResult {
     ...venues.problems,
     ...rcqs.problems,
     ...resolved.problems,
-    ...duplicateIdProblems(data),
-    ...rcqRoundProblems(data, rounds.invalidIds),
+    ...duplicateIdProblems(listing),
+    ...rcqRoundProblems(listing, rounds.invalidIds),
     ...feedProblems(data, rcs.invalidIds),
   ];
   return problems.length === 0 ? { ok: true, data } : { ok: false, message: problems.join("\n") };
