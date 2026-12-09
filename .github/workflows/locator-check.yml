@@ -9,9 +9,6 @@ on:
     # Mondays at 13:00 UTC.
     - cron: "0 13 * * 1"
   workflow_dispatch:
-  # Temporary: proves the workflow on its branch, where workflow_dispatch cannot run yet.
-  push:
-    branches: [33-locator-check]
 
 concurrency:
   group: locator-check
