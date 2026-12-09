@@ -6,7 +6,7 @@
 import { formatFee } from "../schedule/format.ts";
 import type { ListedRcq, ScheduleEntries, Venue } from "../schedule/schedule-schema.ts";
 import { defaultTimeZone } from "../schedule/local-time.ts";
-import type { Listing, Store } from "./listings.ts";
+import { searchEndDate, type Listing, type Store } from "./listings.ts";
 
 type SiteFormat = ListedRcq["format"];
 
@@ -45,6 +45,8 @@ type Lacking = {
   readonly venue: VenueDraft | undefined;
 };
 
+type DifferenceField = "date" | "startTime" | "fee" | "format";
+
 export type Finding =
   /** An RCQ without a link now has a Listing. */
   | {
@@ -58,7 +60,7 @@ export type Finding =
       readonly kind: "difference";
       readonly rcqId: string;
       readonly eventId: number;
-      readonly field: "date" | "startTime" | "fee" | "format";
+      readonly field: DifferenceField;
       /** The site's value; none when the site lacks it. */
       readonly site: string | undefined;
       readonly listing: string;
@@ -94,7 +96,7 @@ type LocatorCheckInput = {
   readonly listings: readonly Listing[];
   /** The record of every store that has a Listing. */
   readonly stores: readonly Store[];
-  /** Today's date in Central; nothing dated before it is compared. */
+  /** Today's date in Central; nothing dated before it, or past what the search covers, is compared. */
   readonly today: string;
 };
 
@@ -139,11 +141,21 @@ function freeId(base: string, taken: Set<string>): string {
   return id;
 }
 
+/** The fee a Listing states, in dollars; a cost of 0 is "not stated", never a free RCQ. */
+function feeOf(listing: Listing): number | undefined {
+  return listing.cost > 0 ? listing.cost / 100 : undefined;
+}
+
+/** A store's full address as the locator writes it. */
+function addressOf(store: Store): string {
+  return store.postalAddress ?? store.address;
+}
+
 /** What differs between an RCQ and the Listing it matches. */
 function differences(rcq: ListedRcq, listing: Listing): Finding[] {
   const found: Finding[] = [];
   const difference = (
-    field: "date" | "startTime" | "fee" | "format",
+    field: DifferenceField,
     site: string | undefined,
     listed: string,
     line: string | undefined,
@@ -166,9 +178,8 @@ function differences(rcq: ListedRcq, listing: Listing): Finding[] {
   if (listing.startTime !== siteStart) {
     difference("startTime", siteStart, listing.startTime, `startTime: "${listing.startTime}",`);
   }
-  // A cost of 0 is "not stated", never a free RCQ.
-  const listedFee = listing.cost / 100;
-  if (listing.cost > 0 && listedFee !== rcq.fee) {
+  const listedFee = feeOf(listing);
+  if (listedFee !== undefined && listedFee !== rcq.fee) {
     difference(
       "fee",
       rcq.fee === undefined ? undefined : formatFee(rcq.fee),
@@ -263,7 +274,7 @@ function probableMatches(comparison: Comparison, rcq: ListedRcq, venue: Venue): 
       eventId: listing.eventId,
       storeId: store.id,
       storeName: store.name,
-      storeAddress: store.postalAddress ?? store.address,
+      storeAddress: addressOf(store),
     });
   }
   return found;
@@ -292,7 +303,7 @@ function lackingRcqs(comparison: Comparison): Finding[] {
         name: store.name,
         city: store.city,
         state: store.state,
-        address: store.postalAddress ?? store.address,
+        address: addressOf(store),
         timezone: listing.timeZone === defaultTimeZone ? undefined : listing.timeZone,
         locatorStoreId: store.id,
       };
@@ -308,7 +319,7 @@ function lackingRcqs(comparison: Comparison): Finding[] {
         startTime: listing.startTime,
         venue: venueId,
         format: siteFormat(listing.format),
-        fee: listing.cost > 0 ? listing.cost / 100 : undefined,
+        fee: feeOf(listing),
       },
       venue: venueDraft,
     };
@@ -331,14 +342,16 @@ function hasStore({ venue }: { readonly venue: Venue }): boolean {
 /** Each RCQ dated today or later, with how it is matched: the link's event id, the venue's store, or neither. */
 export function compareWithLocator(input: LocatorCheckInput): Finding[] {
   const comparison: Comparison = { ...input, claimed: new Set() };
-  const rcqs = input.entries.rcqs.filter((rcq) => rcq.date >= input.today);
-  const linked = rcqs.flatMap((rcq) => {
+  // The search ends 120 days ahead, so a later RCQ's Listing is unknown, not gone.
+  const lastDate = searchEndDate(input.today);
+  const linked: { rcq: ListedRcq; eventId: number }[] = [];
+  const unlinked: { rcq: ListedRcq; venue: Venue }[] = [];
+  for (const rcq of input.entries.rcqs) {
+    if (rcq.date < input.today || rcq.date >= lastDate) continue;
     const eventId = locatorEventId(rcq.link);
-    return eventId === undefined ? [] : [{ rcq, eventId }];
-  });
-  const unlinked = rcqs
-    .filter((rcq) => locatorEventId(rcq.link) === undefined)
-    .map((rcq) => ({ rcq, venue: venueOf(comparison, rcq) }));
+    if (eventId === undefined) unlinked.push({ rcq, venue: venueOf(comparison, rcq) });
+    else linked.push({ rcq, eventId });
+  }
 
   // In this order: each pass claims its Listings before the next looks for candidates.
   return [

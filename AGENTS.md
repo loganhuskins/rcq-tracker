@@ -34,7 +34,6 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 - `src/components/ui/` shadcn/ui components; `src/lib/` shared helpers.
 - A feature lives in its own folder. A directory exists only when something lives in it.
 - `src/features/schedule/` is the one feature the page shows. `schedule-view.tsx` (server) is the page shell; `live-schedule.tsx` is the client root: it runs the lifecycle against the browser's clock and owns the selection (`use-selection.ts`) and the open RCQ details (`rcq-details.tsx`, a Dialog from 768px and a Drawer below). Downloads go through `calendar-download.ts`, which builds the text with `ics.ts`.
-
 - `src/features/locator-check/` is the Locator check, which no page imports: `listings.ts` parses the locator's responses, `compare.ts` turns the schedule and the Listings into findings, and `issue.ts` renders the issue and decides which issues a run opens and closes. `scripts/locator-check.ts` fetches and calls them. Plain Node runs these, so every import in the chain, `schedule-data.ts` included, ends in `.ts`.
 
 ## Testing

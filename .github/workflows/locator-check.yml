@@ -49,7 +49,9 @@ jobs:
 
       # Prints the findings, or "no findings", into the run summary too. A failed check opens its
       # own issue and then fails this step.
+      # `shell: bash` turns on pipefail, so the check's exit code is the step's, not tee's.
       - name: Compare the locator with the schedule
+        shell: bash
         run: |
           pnpm --silent locator:check --report \
             --run-link "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \

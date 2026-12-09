@@ -60,15 +60,19 @@ type Changes = {
 /**
  * The RCQs and venues of schedule-data.ts as they stood on 2026-12-09, when the responses in
  * fixtures/2026-12-09 were recorded, so adding a real RCQ changes no Locator check test.
+ * `roundEnds` lengthens Round 3 for a test that needs a later RCQ.
  */
-export function scheduleOn20261209(changes: Changes = {}): ScheduleEntries {
+export function scheduleOn20261209(
+  changes: Changes = {},
+  roundEnds = "2027-03-07",
+): ScheduleEntries {
   const result = parseScheduleData({
     rounds: [
       {
         id: "round-3",
         label: "2026–27 · Round 3",
         startDate: "2026-12-12",
-        endDate: "2027-03-07",
+        endDate: roundEnds,
         feeds: [],
       },
     ],

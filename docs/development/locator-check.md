@@ -22,10 +22,11 @@ The live call is not part of `pnpm check` or `pnpm check:full`. The unit tests i
 
 ## What it compares
 
-Only RCQs and Listings dated today or later (Central). The search runs from today to 120 days ahead, whatever Rounds the data holds.
+Only RCQs and Listings dated today or later (Central). The search runs from today to 120 days ahead, whatever Rounds the data holds; an RCQ dated later than that is not compared until it comes within reach.
 
 - An RCQ whose `link` is a locator link matches the Listing with that `eventId`.
 - Any other RCQ matches a Listing from its venue's `locatorStoreId` on the same local date (the Listing's start in its own timezone). The start time is not part of the match.
+- Two Listings that could be one RCQ's are reported as ambiguous and neither is matched. When a venue has two RCQs without locator links on one day, the first is reported as ambiguous and the second is not compared; link them by hand.
 - Only a Listing whose status is `Scheduled` can match or be reported as an RCQ the site lacks.
 
 ## What it reports

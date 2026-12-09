@@ -121,25 +121,14 @@ function gh(args: readonly string[]): string {
 const openIssuesSchema = z.array(z.object({ number: z.int(), body: z.string() }));
 
 function openIssues(label: string): z.infer<typeof openIssuesSchema> {
-  const listed = gh(
-    ["issue", "list", "--label", label, "--state", "open", "--limit", "100"].concat(
-      "--json",
-      "number,body",
-    ),
-  );
-  return openIssuesSchema.parse(JSON.parse(listed));
+  const args = ["issue", "list", "--label", label, "--state", "open", "--limit", "100"];
+  return openIssuesSchema.parse(JSON.parse(gh([...args, "--json", "number,body"])));
 }
 
 /** Opens the issue and returns its link. */
 function createIssue(issue: { title: string; body: string }, label: string): string {
-  return gh(
-    ["issue", "create", "--title", issue.title, "--body", issue.body].concat(
-      "--label",
-      label,
-      "--assignee",
-      OWNER,
-    ),
-  ).trim();
+  const args = ["issue", "create", "--title", issue.title, "--body", issue.body];
+  return gh([...args, "--label", label, "--assignee", OWNER]).trim();
 }
 
 /** Opens and closes the check's issues as `planIssues` decides; returns what it did, for the log. */
@@ -193,7 +182,13 @@ async function main(): Promise<number> {
     console.log(`# ${issue.title}\n\n${issue.body}`);
   }
   if (values.report) {
-    for (const line of report(outcome, today, values["run-link"])) console.log(line);
+    try {
+      for (const line of report(outcome, today, values["run-link"])) console.log(line);
+    } catch (error) {
+      // `gh` failed or answered something else than issues, so no issue can say so; the run fails.
+      console.error(`Locator check could not update its GitHub issues: ${causeOf(error)}`);
+      return 1;
+    }
   } else {
     console.log(
       "Dry run: no GitHub issue was opened or closed. The weekly workflow passes --report.",

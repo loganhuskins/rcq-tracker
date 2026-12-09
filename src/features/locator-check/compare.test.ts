@@ -433,6 +433,18 @@ describe("compareWithLocator", () => {
     });
   });
 
+  it("compares no RCQ dated past the 120 days the search covers", () => {
+    // From 2026-12-09 the search ends before 2027-04-08; a linked RCQ after that is not "gone".
+    const far = { date: "2027-04-08", link: locatorLinkTo(12599999) };
+    const entries = scheduleOn20261209({ rcqs: { "game-hq-2027-02-21": far } }, "2027-04-30");
+    expect(findings({ entries })).toEqual([]);
+    const lastDay = { ...far, date: "2027-04-07" };
+    const within = scheduleOn20261209({ rcqs: { "game-hq-2027-02-21": lastDay } }, "2027-04-30");
+    expect(findings({ entries: within })).toMatchObject([
+      { kind: "listing-gone", rcqId: "game-hq-2027-02-21" },
+    ]);
+  });
+
   it("matches a linked RCQ by event id alone, whatever store lists it", () => {
     const entries = scheduleOn20261209({
       rcqs: { "game-hq-2027-01-09": { link: locatorLinkTo(12500016) } },

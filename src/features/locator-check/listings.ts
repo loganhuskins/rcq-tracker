@@ -28,12 +28,17 @@ export const searchCentres: readonly SearchCentre[] = [
 
 type SearchWindow = { readonly from: Date; readonly to: Date };
 
+/** The first date the search does not cover: 120 days after `today`. */
+export function searchEndDate(today: string): string {
+  const end = new Date(Date.parse(`${today}T00:00:00Z`) + DAYS_AHEAD * 24 * 60 * 60 * 1000);
+  return end.toISOString().slice(0, 10);
+}
+
 /** From the start of `today` (a Central date) to 120 days ahead, whatever Rounds the data holds. */
 export function searchWindow(today: string): SearchWindow {
-  const end = new Date(Date.parse(`${today}T00:00:00Z`) + DAYS_AHEAD * 24 * 60 * 60 * 1000);
   return {
     from: instantAt(today, "00:00", defaultTimeZone),
-    to: instantAt(end.toISOString().slice(0, 10), "00:00", defaultTimeZone),
+    to: instantAt(searchEndDate(today), "00:00", defaultTimeZone),
   };
 }
 
