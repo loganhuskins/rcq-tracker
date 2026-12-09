@@ -1,9 +1,11 @@
-import { parseScheduleData, type Schedule } from "./schedule-schema";
+import { parseScheduleData, type Schedule, type ScheduleEntries } from "./schedule-schema.ts";
 
 const scgCon = "https://scgcon.starcitygames.com/event/";
 const spotlightLink = "https://magic.gg/spotlight";
 
 // Each venue once, by id. Address from the store's own site or its Wizards event locator listing.
+// `locatorStoreId` is the store's `organizationId` on the locator (read from its API 2026-12-09,
+// issue #33); DZ Comics, Game HQ and Mithril Adventures have none yet.
 // A venue with no RCQ listed below has hosted or scheduled one (issue #13).
 const venues = [
   {
@@ -12,6 +14,7 @@ const venues = [
     city: "Hinton",
     state: "OK",
     address: "121 W. Main St., Hinton, OK 73047",
+    locatorStoreId: 15655,
   },
   {
     id: "2d6-games",
@@ -19,6 +22,7 @@ const venues = [
     city: "Tulsa",
     state: "OK",
     address: "6939 E 71st St, Tulsa, OK 74133",
+    locatorStoreId: 17825,
   },
   {
     id: "dz-comics",
@@ -33,6 +37,7 @@ const venues = [
     city: "Lawton",
     state: "OK",
     address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
+    locatorStoreId: 23469,
   },
   {
     id: "nevermore-books",
@@ -40,6 +45,7 @@ const venues = [
     city: "Grove",
     state: "OK",
     address: "6 E 3rd St, Grove, OK 74344",
+    locatorStoreId: 23472,
   },
   {
     id: "oinkers-island",
@@ -47,6 +53,7 @@ const venues = [
     city: "Broken Arrow",
     state: "OK",
     address: "745 N Aspen Ave, Broken Arrow, OK 74012",
+    locatorStoreId: 14563,
   },
   // Game HQ's and Mithril Adventures' addresses from the owner, 2026-12-09 (issue #25).
   {
@@ -423,11 +430,15 @@ const rawSchedule = {
   ],
 };
 
-function loadSchedule(raw: unknown): Schedule {
+function loadSchedule(raw: unknown): { data: Schedule; entries: ScheduleEntries } {
   const result = parseScheduleData(raw);
   if (!result.ok) throw new Error(`Invalid schedule data:\n${result.message}`);
-  return result.data;
+  return result;
 }
 
+const loaded = loadSchedule(rawSchedule);
+
 /** The schedule the page shows, validated when this module loads so bad data fails the build. */
-export const realSchedule: Schedule = loadSchedule(rawSchedule);
+export const realSchedule: Schedule = loaded.data;
+/** The same schedule as listed (venues by id), which the Locator check compares with the locator. */
+export const realEntries: ScheduleEntries = loaded.entries;

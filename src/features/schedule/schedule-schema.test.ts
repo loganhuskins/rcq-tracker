@@ -387,6 +387,30 @@ describe("venues", () => {
     expect(lines).toContain('rcq "louisville": round "round-9" does not exist');
   });
 
+  it("accepts a venue's locatorStoreId and rejects one that is not a positive whole number", () => {
+    expect(parseScheduleData(data({ venue: { locatorStoreId: 23469 } })).ok).toBe(true);
+    expect(problemsOf(data({ venue: { locatorStoreId: 0 } }))[0]).toContain(
+      `${venueName}: locatorStoreId`,
+    );
+    expect(problemsOf(data({ venue: { locatorStoreId: "23469" } }))[0]).toContain(
+      `${venueName}: locatorStoreId`,
+    );
+  });
+
+  it("also returns the entries as listed: venues once, and each RCQ naming its venue by id", () => {
+    const result = parseScheduleData(data({ venue: { locatorStoreId: 23469 } }));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.entries.venues).toEqual([
+      { ...venue, timezone: "America/Chicago", locatorStoreId: 23469 },
+    ]);
+    expect(result.entries.rcqs.map((listed) => [listed.id, listed.venue])).toEqual([
+      ["mana-refuge-2026-12-19", "mana-refuge"],
+    ]);
+    expect(result.entries.rounds).toEqual(result.data.rounds);
+    // The page's RCQs do not carry the store id.
+    expect(result.data.rcqs[0]).not.toHaveProperty("locatorStoreId");
+  });
+
   it("accepts a venue no RCQ uses yet", () => {
     const spare = { ...venue, id: "spare-venue", name: "Spare" };
     expect(parseScheduleData(data({ extraVenues: [spare] })).ok).toBe(true);

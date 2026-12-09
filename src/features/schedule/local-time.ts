@@ -49,6 +49,12 @@ export function localDateOf(instant: Date, timeZone: string): string {
   return `${String(year).padStart(4, "0")}-${pad(month)}-${pad(day)}`;
 }
 
+/** The wall-clock time (`HH:MM`) a zone reads at an instant. */
+export function localTimeOf(instant: Date, timeZone: string): string {
+  const { hour, minute } = partsOf(instant, timeZone);
+  return `${pad(hour)}:${pad(minute)}`;
+}
+
 /**
  * The instant a zone's wall clock reads `date` `time`, the same way in every zone:
  * - a time that does not exist (the clock springs forward over it) is read with the offset in

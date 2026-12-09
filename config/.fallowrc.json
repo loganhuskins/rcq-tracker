@@ -5,6 +5,7 @@
     "scripts/preview.ts",
     "scripts/worktree-ports.ts",
     "scripts/check-export.ts",
+    "scripts/locator-check.ts",
     "src/app/**/page.fixture.tsx"
   ],
   "ignorePatterns": [".claude/**", "out/**"],

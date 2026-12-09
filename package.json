@@ -21,6 +21,7 @@
     "check": "pnpm format:check && pnpm lint && pnpm lint:glossary && pnpm typecheck && pnpm test:unit",
     "check:full": "pnpm check && pnpm test:e2e && pnpm build && pnpm check:export && pnpm fallow",
     "check:export": "node scripts/check-export.ts",
+    "locator:check": "node scripts/locator-check.ts",
     "init:project": "node scripts/init-project.ts"
   },
   "dependencies": {

@@ -1,0 +1,72 @@
+[
+  {
+    "id": 14563,
+    "name": "Oinkers Island",
+    "address": "745 N Aspen Ave",
+    "address2": "",
+    "city": "Broken Arrow",
+    "state": "OK",
+    "country": "United States",
+    "postalCode": "74012",
+    "postalAddress": "745 N Aspen Ave, Broken Arrow, OK, 74012, United States",
+    "timezone": "America/Chicago",
+    "latitude": 36.05989,
+    "longitude": -95.81343
+  },
+  {
+    "id": 15655,
+    "name": "5ozKnights",
+    "address": "121 W Main St",
+    "address2": "",
+    "city": "Hinton",
+    "state": "OK",
+    "country": "US",
+    "postalCode": "73047",
+    "postalAddress": "121 W Main St, Hinton, OK, 73047, US",
+    "timezone": "America/Chicago",
+    "latitude": 35.4710954,
+    "longitude": -98.356476
+  },
+  {
+    "id": 17825,
+    "name": "2d6 Games",
+    "address": "6939 E 71st St",
+    "address2": "",
+    "city": "Tulsa",
+    "state": "OK",
+    "country": "US",
+    "postalCode": "74133",
+    "postalAddress": "6939 E 71st St, Tulsa, OK, 74133, US",
+    "timezone": "America/Chicago",
+    "latitude": 36.061577,
+    "longitude": -95.89936999999999
+  },
+  {
+    "id": 23469,
+    "name": "The Mana Refuge",
+    "address": "1421 NW Great Plains Blvd",
+    "address2": "suite E & F",
+    "city": "Lawton",
+    "state": "OK",
+    "country": "United States",
+    "postalCode": "73505-2843",
+    "postalAddress": "1421 NW Great Plains Blvd, Lawton, OK, 73505-2843, United States",
+    "timezone": "America/Chicago",
+    "latitude": 34.62415,
+    "longitude": -98.47069
+  },
+  {
+    "id": 23472,
+    "name": "Nevermore Books",
+    "address": "6 E 3rd St",
+    "address2": "",
+    "city": "Grove",
+    "state": "OK",
+    "country": "United States",
+    "postalCode": "74344-7033",
+    "postalAddress": "6 E 3rd St, Grove, OK, 74344-7033, United States",
+    "timezone": "America/Chicago",
+    "latitude": 36.5933,
+    "longitude": -94.76888
+  }
+]
