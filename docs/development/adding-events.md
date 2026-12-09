@@ -8,10 +8,12 @@ The usual source is the owner pasting a season's Discord post, or screenshots of
 
 Confirm each fact, and say which ones you could not confirm instead of filling them in.
 
-- **Date, start time and format**: from the organiser's post, the Wizards event locator or the owner. Check that the weekday matches the date.
+- **Date and format**: from the organiser's post, the Wizards event locator or the owner. Check that the weekday matches the date.
+- **Start time**: from the same sources. When a source gives the date but no time yet, leave `startTime` out (and `endTime` with it): the page shows "Time TBA" and the calendar entry lasts all day. Add the time once it is announced.
+- **A date that is not final** (the source calls it tentative, "TBC" or subject to change): add the RCQ with `tentative: true`, and remove the line once the date is confirmed. Do not use it for a date you merely could not confirm; ask instead.
 - **Venue name and address**: from the store's own site or the Wizards event locator (both are the store's own listing), not from a directory site. A nickname such as "5oz" is not a venue name; find the store.
 - **Fee, end time, event link**: only when a source states them. Leave an unknown one out.
-- **A required fact you cannot confirm** (date, start time, format, the venue's address): do not add the entry. Tell the owner what is missing and ask.
+- **A required fact you cannot confirm** (date, format, the venue's address): do not add the entry. Tell the owner what is missing and ask.
 - Never guess, and never copy a value from another event at the same venue unless the source says so.
 - **Premium store** (a venue's `premium: true`): only from the store's own Wizards event locator record (its `isPremium` flag) or from the owner. Never infer it from the store's size, its other events or what an RCQ there awards; when unsure, leave it out (it defaults to not premium) and ask. Say in the comment above `venues` when you read it.
 - **Timezone**: Central (`America/Chicago`) unless the venue is elsewhere.
@@ -39,8 +41,9 @@ Confirm each fact, and say which ones you could not confirm instead of filling t
      id: "mana-refuge-2026-12-19", // <venue id>-<date>; add -2 for a second RCQ there that day
      round: "round-3",
      date: "2026-12-19",
-     startTime: "13:00", // 24-hour, the venue's local time
-     // endTime: "21:00", // only when known; the calendar entry otherwise lasts 8 hours
+     startTime: "13:00", // 24-hour, the venue's local time; leave out while not announced (Time TBA)
+     // endTime: "21:00", // only when known, and only with a startTime; the calendar entry otherwise lasts 8 hours
+     // tentative: true, // only while the source says the date is not final
      venue: "mana-refuge",
      format: "Standard", // Standard, Pioneer, Modern, Limited or Team Limited
      // fee: 25, // dollars; leave out when unknown

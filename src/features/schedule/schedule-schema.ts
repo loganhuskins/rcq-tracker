@@ -68,14 +68,31 @@ const venueSchema = z.strictObject({
   premium: z.boolean().default(false),
 });
 
+/** When an RCQ starts, in the venue's local time: announced (with an end when known), or Time TBA. */
+type RcqTime =
+  | { readonly kind: "announced"; readonly start: string; readonly end?: string }
+  | { readonly kind: "tba" };
+
+function rcqTime(startTime: string | undefined, endTime: string | undefined): RcqTime {
+  if (startTime === undefined) return { kind: "tba" };
+  return endTime === undefined
+    ? { kind: "announced", start: startTime }
+    : { kind: "announced", start: startTime, end: endTime };
+}
+
 /** An RCQ as the data file lists it: its venue is a venue id, and the venue's details are not repeated. */
 const listedRcqSchema = z
   .strictObject({
     id: entryId,
     round: text,
     date: isoDate,
-    startTime: clockTime,
+    /** Left out while the start time is not announced (Time TBA). */
+    startTime: clockTime.optional(),
     endTime: clockTime.optional(),
+    /** The date is not final (Date not final); left out once it is. */
+    tentative: z
+      .literal(true, { error: "must be true, or left out when the date is final" })
+      .optional(),
     /** The id of a listed venue. */
     venue: entryId,
     format: z.enum(formats),
@@ -86,14 +103,25 @@ const listedRcqSchema = z
     invites: z.never({ error: "is no longer recorded; mark the venue premium instead" }).optional(),
   })
   .superRefine((rcq, context) => {
-    if (rcq.endTime !== undefined && rcq.endTime <= rcq.startTime) {
+    if (rcq.endTime === undefined) return;
+    if (rcq.startTime === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["endTime"],
+        message: "needs a startTime; leave both out until the start time is announced",
+      });
+    } else if (rcq.endTime <= rcq.startTime) {
       context.addIssue({
         code: "custom",
         path: ["endTime"],
         message: "must be after startTime",
       });
     }
-  });
+  })
+  .transform(({ startTime, endTime, premium: _premium, invites: _invites, ...rest }) => ({
+    ...rest,
+    time: rcqTime(startTime, endTime),
+  }));
 
 /** An RC or a Spotlight. A Spotlight's name is its `subtitle`. */
 const nationalEventSchema = z
@@ -119,8 +147,8 @@ const nationalEventSchema = z
 
 export type Round = z.infer<typeof roundSchema>;
 type Venue = z.infer<typeof venueSchema>;
-/** An RCQ as listed, without the two names the schema only keeps to reject them. */
-type ListedRcq = Omit<z.infer<typeof listedRcqSchema>, "premium" | "invites">;
+/** An RCQ as listed, with its start and end folded into `time`. */
+type ListedRcq = z.infer<typeof listedRcqSchema>;
 /** An RCQ with its venue filled in: `venue` is the venue's name; `premium` marks a Premium store. */
 export type Rcq = ListedRcq & Pick<Venue, "city" | "state" | "address" | "timezone" | "premium">;
 export type NationalEvent = z.infer<typeof nationalEventSchema>;

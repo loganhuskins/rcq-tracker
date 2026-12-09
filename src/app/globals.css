@@ -84,6 +84,8 @@
   --color-format-team-limited-foreground: var(--format-team-limited-foreground);
   --color-premium: var(--premium);
   --color-premium-foreground: var(--premium-foreground);
+  --color-tentative: var(--tentative);
+  --color-tentative-foreground: var(--tentative-foreground);
   --color-selected: var(--selected);
   --color-selected-hover: var(--selected-hover);
   --color-rc-band: var(--rc-band);
@@ -109,6 +111,9 @@
   /* Green is the positive accent: a Premium store, a selected row, the RC band. */
   --premium: var(--chart-2);
   --premium-foreground: var(--foreground);
+  /* A date that is not final: the muted surface (its badge is dashed), never mistaken for a format. */
+  --tentative: var(--muted);
+  --tentative-foreground: var(--foreground);
   --selected: color-mix(in oklch, var(--chart-2) 30%, var(--background));
   --selected-hover: color-mix(in oklch, var(--chart-2) 45%, var(--background));
   --rc-band: var(--chart-2);

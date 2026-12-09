@@ -22,6 +22,11 @@ function onlyRcq(overrides: Partial<Rcq>): Schedule {
   return { ...realSchedule, rounds, rcqs: [{ ...sampleBase(), ...overrides }] };
 }
 
+/** A Round 3 RCQ with this id, date and time. */
+function rcqAt(id: string, date: string, time: Rcq["time"]): Rcq {
+  return { ...sampleBase(), id, date, time };
+}
+
 /** Where the single RCQ is: in exactly one of upcoming and past, or an error. */
 function statusAt(data: Schedule, instant: string): "upcoming" | "past" {
   const page = lifecycle(data, new Date(instant));
@@ -234,6 +239,40 @@ describe("Upcoming RCQs and Past events", () => {
     expect(statusAt(data, "2027-07-18T04:59:59Z")).toBe("upcoming");
     expect(statusAt(data, "2027-07-18T05:00:00Z")).toBe("past");
   });
+
+  it("keeps an RCQ whose time is TBA upcoming through the end of its date in its venue's zone", () => {
+    const data = onlyRcq({ date: "2026-12-19", time: { kind: "tba" } });
+    expect(statusAt(data, "2026-12-20T05:59:59Z")).toBe("upcoming");
+    expect(statusAt(data, "2026-12-20T06:00:00Z")).toBe("past");
+    const west = onlyRcq({ date: "2026-12-19", time: { kind: "tba" }, timezone: "America/Denver" });
+    expect(statusAt(west, "2026-12-20T06:59:59Z")).toBe("upcoming");
+    expect(statusAt(west, "2026-12-20T07:00:00Z")).toBe("past");
+  });
+
+  it("orders a day's RCQs by start time, with those whose time is TBA after them", () => {
+    const data: Schedule = {
+      ...realSchedule,
+      rcqs: [
+        rcqAt("tba-19", "2026-12-19", { kind: "tba" }),
+        rcqAt("late-19", "2026-12-19", { kind: "announced", start: "15:00" }),
+        rcqAt("tba-20", "2026-12-20", { kind: "tba" }),
+        // A date not final sorts as usual.
+        {
+          ...rcqAt("early-19", "2026-12-19", { kind: "announced", start: "09:00" }),
+          tentative: true,
+        },
+        rcqAt("tba-18", "2026-12-18", { kind: "tba" }),
+      ],
+    };
+    const page = lifecycle(data, new Date("2026-12-08T18:00:00Z"));
+    expect(page.rcqs.status === "round" && ids(page.rcqs.upcoming)).toEqual([
+      "tba-18",
+      "early-19",
+      "late-19",
+      "tba-19",
+      "tba-20",
+    ]);
+  });
 });
 
 describe("National events", () => {
@@ -280,6 +319,7 @@ describe("the sample fixture", () => {
     expect(importers.toSorted()).toEqual([
       join("app", "fixture", "page.fixture.tsx"),
       join("app", "fixture", "snapshot", "page.fixture.tsx"),
+      join("app", "fixture", "unsettled", "page.fixture.tsx"),
     ]);
   });
 });

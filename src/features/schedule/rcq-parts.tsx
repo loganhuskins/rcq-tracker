@@ -105,16 +105,35 @@ export function RcqDate({ rcq }: { rcq: Rcq }) {
   );
 }
 
-/** The start time with its zone abbreviation, kept on one line. */
+/**
+ * The start time with its zone abbreviation, or "Time TBA" while it is not announced. Each stays on
+ * one line, and "Time TBA" takes the width of the longest time ("12:00 PM CST"), so a card wraps
+ * its date line, and is as tall, either way.
+ */
 export function RcqTime({ rcq }: { rcq: Rcq }) {
-  return (
-    <time
-      dateTime={localDateTime(rcq.date, rcq.startTime, rcq.timezone)}
-      className="whitespace-nowrap"
-    >
-      {formatTime(rcq.startTime, rcq.date, rcq.timezone)}
-    </time>
-  );
+  switch (rcq.time.kind) {
+    case "announced":
+      return (
+        <time
+          dateTime={localDateTime(rcq.date, rcq.time.start, rcq.timezone)}
+          className="whitespace-nowrap"
+        >
+          {formatTime(rcq.time.start, rcq.date, rcq.timezone)}
+        </time>
+      );
+    case "tba":
+      // A hidden "12:00 PM CST" under the text holds the width: hidden content is out of the
+      // accessibility tree, and generated content is not part of the text.
+      return (
+        <span className="inline-grid whitespace-nowrap before:invisible before:col-start-1 before:row-start-1 before:content-['12:00_PM_CST']">
+          <span className="col-start-1 row-start-1">Time TBA</span>
+        </span>
+      );
+    default: {
+      const unreachable: never = rcq.time;
+      return unreachable;
+    }
+  }
 }
 
 export function RcqPlace({ rcq }: { rcq: Rcq }) {

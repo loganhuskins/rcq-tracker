@@ -53,7 +53,7 @@ function token(page: Page, name: string): Promise<number[]> {
 }
 
 test.describe("colour", () => {
-  test("every format and Premium store badge passes 4.5:1, and each format has its own colour everywhere", async ({
+  test("every format, Premium store and Date not final badge passes 4.5:1, and each has its own colour everywhere", async ({
     page,
   }) => {
     await openAt(page, "2027-01-20", "./fixture/");
@@ -91,6 +91,15 @@ test.describe("colour", () => {
     expect([...(byFormat.get("Premium store") ?? [])]).toEqual([
       (await token(page, "--chart-2")).join(","),
     ]);
+    // The Date not final badge, on the page that has one: 4.5:1, in a colour of its own.
+    await openAt(page, "2026-12-08", "./fixture/unsettled/");
+    const swept = await painted(page, "[data-format], [data-premium], [data-tentative]");
+    const notFinal = swept.filter((badge) => badge.label === "Date not final");
+    expect(notFinal.length).toBeGreaterThan(0);
+    for (const badge of swept) {
+      expect(badge.ratio, `${badge.label}: ${badge.ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const badge of notFinal) expect(distinct).not.toContain(badge.background.join(","));
   });
 
   test("the three section bands are three theme colours, each with black text that passes 4.5:1", async ({
@@ -124,6 +133,14 @@ test.describe("colour", () => {
     );
     expect(all.length).toBeGreaterThan(10);
     for (const one of all) {
+      expect(one.ratio, `${one.label}: ${one.ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
+    }
+    await openAt(page, "2026-12-08", "./fixture/unsettled/");
+    await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
+    await page.evaluate(() => document.documentElement.classList.add("dark"));
+    const notFinal = await painted(page, "[data-tentative]");
+    expect(notFinal.length).toBeGreaterThan(0);
+    for (const one of notFinal) {
       expect(one.ratio, `${one.label}: ${one.ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
     }
   });
