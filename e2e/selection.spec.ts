@@ -5,6 +5,7 @@ import {
   expectFullRing,
   expectRingContrast,
   expectTargetSize,
+  gotoLive,
   openAt,
   rcqCard,
   rcqRows,
@@ -186,7 +187,7 @@ test.describe("selection", () => {
   test("an RCQ that passes midnight while selected leaves the selection", async ({ page }) => {
     // One minute before Norman Cards' day ends in Oklahoma (CST, UTC-6).
     await page.clock.install({ time: new Date("2027-02-14T05:59:00Z") });
-    await page.goto("./fixture/");
+    await gotoLive(page, "./fixture/");
     await startSelecting(page);
     await checkbox(page, "Norman Cards, Sat, Feb 13, 2027").click();
     await checkbox(page, "Moore Hobby, Sat, Feb 27, 2027").click();

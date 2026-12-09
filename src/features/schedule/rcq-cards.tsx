@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { isShown } from "./disclosure";
 import {
   edgePadding,
   isRowSelected,
@@ -48,7 +49,7 @@ export function RcqCards({
           </div>
           <ul
             id={LATER_LIST_ID}
-            hidden={!later.open}
+            hidden={!isShown(later.state)}
             className={cn(LIST, "border-border/15 border-t")}
           >
             {later.rcqs.map((rcq) => (

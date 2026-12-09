@@ -34,7 +34,11 @@ export function LiveSchedule({ schedule, builtAt }: { schedule: Schedule; builtA
     setShown((current) => (current === null ? null : { ...current, status: "closing" }));
   return (
     <>
-      <div className="wide:grid-cols-12 wide:p-8 mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 p-4 md:p-6">
+      {/* The instant the columns show: the build instant until hydration, then the browser's minute. */}
+      <div
+        data-now={now}
+        className="wide:grid-cols-12 wide:p-8 mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 p-4 md:p-6"
+      >
         <div data-testid="rcq-column" className="wide:col-span-7 flex flex-col gap-6">
           <RcqSection
             rcqs={rcqs}

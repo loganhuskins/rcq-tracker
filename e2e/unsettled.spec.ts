@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { type Download, type Page } from "@playwright/test";
-import { expect, openAt, rcqCard, rcqRows, test, venueButton } from "./schedule-page";
+import { expect, gotoLive, openAt, rcqCard, rcqRows, test, venueButton } from "./schedule-page";
 
 /** The snapshot's RCQs with one whose time is TBA and one whose date is not final. */
 const UNSETTLED = "./fixture/unsettled/";
@@ -66,7 +66,7 @@ test.describe("an RCQ whose start time is not announced", () => {
   }) => {
     // One minute before the RCQ's day ends in Oklahoma (CST, UTC-6).
     await page.clock.install({ time: new Date("2026-12-20T05:59:00Z") });
-    await page.goto(UNSETTLED);
+    await gotoLive(page, UNSETTLED);
     await expect(venueButton(page, TBA)).toHaveCount(1);
     await page.clock.fastForward("02:00");
     await expect(venueButton(page, TBA)).toHaveCount(0);

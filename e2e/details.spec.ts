@@ -6,6 +6,7 @@ import {
   expectRingContrast,
   expectSettled,
   expectTargetSize,
+  gotoLive,
   MAPS_EMBED,
   openAt,
   rcqRows,
@@ -122,7 +123,7 @@ test.describe("RCQ details", () => {
     // One minute before Norman Cards' day ends in Oklahoma (CST, UTC-6). A fixed time rather than
     // an installed clock, whose held timers stop the Dialog from closing.
     await page.clock.setFixedTime(new Date("2027-02-14T05:59:00Z"));
-    await page.goto("./fixture/");
+    await gotoLive(page, "./fixture/");
     await venueButton(page, "Norman Cards, Sat, Feb 13, 2027").click();
     await expect(details(page)).toHaveAccessibleName("Norman Cards");
     // Midnight passes while the details are open; the close re-renders the page at the new minute.

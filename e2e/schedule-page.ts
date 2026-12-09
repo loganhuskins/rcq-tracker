@@ -21,10 +21,29 @@ export { expect };
 /** Three fixed RCQs with the real Rounds and national events: the page most tests read. */
 export const SNAPSHOT = "./fixture/snapshot/";
 
+/**
+ * Open a schedule page and wait until it is live: hydrated, and showing the browser's current
+ * minute rather than the build instant it was prerendered at. A click before then can land on
+ * HTML with no handlers yet, or on a row that the switch to the browser's minute moves away.
+ */
+export async function gotoLive(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const live = document.querySelector<HTMLElement>("[data-now]");
+        return (
+          live !== null && Number(live.dataset.now) === Math.floor(Date.now() / 60_000) * 60_000
+        );
+      }),
+    )
+    .toBe(true);
+}
+
 /** Noon in Oklahoma on the given day. The page runs the lifecycle against the browser's clock. */
 export async function openAt(page: Page, day: string, path = SNAPSHOT): Promise<void> {
   await page.clock.setFixedTime(new Date(`${day}T18:00:00Z`));
-  await page.goto(path);
+  await gotoLive(page, path);
 }
 
 export const rcqCard = (page: Page) => page.getByTestId("rcq-column");

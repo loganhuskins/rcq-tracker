@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { RcqDetailsBody } from "./rcq-details-body";
 import type { OpenedBy } from "./rcq-parts";
-import { SELECT_EVENTS_ID, UPCOMING_HEADING_ID } from "./rcq-toolbar";
+import { focusListStart } from "./rcq-toolbar";
 import type { Rcq } from "./schedule-schema";
 import { ICON_ACTION, SURFACE } from "./surfaces";
 import { useWideViewport } from "./use-wide-viewport";
@@ -37,16 +37,12 @@ export type ShownDetails = {
  * (the one that opened them may be hidden by a resize since), else "Select events" when the RCQ
  * has become past, else the list's heading.
  */
-function focusAfterClose(rcqId: string): HTMLElement | null {
-  // In order of preference, not document order.
-  const candidates = [
+function focusAfterClose(rcqId: string): void {
+  const venue = [
     ...document.querySelectorAll<HTMLElement>(`button[data-venue="${CSS.escape(rcqId)}"]`),
-    document.getElementById(SELECT_EVENTS_ID),
-    document.getElementById(UPCOMING_HEADING_ID),
-  ].filter((element) => element !== null);
-  return (
-    candidates.find((element) => element.checkVisibility({ visibilityProperty: true })) ?? null
-  );
+  ].find((element) => element.checkVisibility({ visibilityProperty: true }));
+  if (venue === undefined) focusListStart();
+  else venue.focus();
 }
 
 const TITLE = "text-xl leading-tight font-extrabold wrap-break-word";
@@ -97,7 +93,7 @@ export function RcqDetails({
   // Focus moves once the popup has gone, after any re-render its closing caused (an RCQ that
   // became past meanwhile has left the list by then).
   const onOpenChangeComplete = (next: boolean) => {
-    if (!next) focusAfterClose(rcq.id)?.focus();
+    if (!next) focusAfterClose(rcq.id);
   };
   const place = `${rcq.city}, ${rcq.state}`;
   if (wide) {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
+import type { DisclosureState } from "./disclosure";
 import { type RcqSchedule, splitUpcoming } from "./lifecycle";
 import { RcqCards } from "./rcq-cards";
 import type { LaterRcqs, RowBehaviour } from "./rcq-parts";
@@ -8,6 +9,12 @@ import { RcqToolbar, UPCOMING_HEADING_ID } from "./rcq-toolbar";
 import type { NationalEvent } from "./schedule-schema";
 import { SURFACE } from "./surfaces";
 import type { Selection } from "./use-selection";
+
+/** Selection holds the Later RCQs open; otherwise they are as the visitor left them. */
+function laterState(selecting: boolean, open: boolean): DisclosureState {
+  if (selecting) return "held";
+  return open ? "open" : "closed";
+}
 
 function NoRcqs() {
   return <p className="px-5 py-6 text-sm font-bold">No RCQs listed yet</p>;
@@ -35,8 +42,7 @@ export function RcqSection({
   const { first, later: laterRcqs } = splitUpcoming(upcoming);
   const later: LaterRcqs = {
     rcqs: laterRcqs,
-    open: selection.selecting || laterOpen,
-    held: selection.selecting,
+    state: laterState(selection.selecting, laterOpen),
     onToggle: () => setLaterOpen((open) => !open),
   };
   return (

@@ -14,8 +14,19 @@ import type { Selection } from "./use-selection";
 /** A toolbar control: 44px tall, the shared press treatment, mono label. */
 const CONTROL = "h-11 gap-1.5 px-2.5 font-mono text-xs font-bold";
 
-export const SELECT_EVENTS_ID = "select-events";
+const SELECT_EVENTS_ID = "select-events";
 export const UPCOMING_HEADING_ID = "upcoming-heading";
+
+/**
+ * Focus "Select events", else the list's heading: where focus goes when the control it was on
+ * has left the page.
+ */
+export function focusListStart(): void {
+  [document.getElementById(SELECT_EVENTS_ID), document.getElementById(UPCOMING_HEADING_ID)]
+    .filter((element) => element !== null)
+    .find((element) => element.checkVisibility({ visibilityProperty: true }))
+    ?.focus();
+}
 
 /** Swap the toolbar's state and move focus into the new one, since the control just pressed is hidden by it. */
 function swap(change: () => void, target: RefObject<HTMLButtonElement | null>): void {

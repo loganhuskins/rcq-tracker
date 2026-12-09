@@ -1,9 +1,10 @@
 import { ChevronRight } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { DisclosureButton } from "./disclosure";
+import { DisclosureButton, type DisclosureState } from "./disclosure";
 import { formatCount, formatDate, formatTime } from "./format";
 import { localDateTime } from "./local-time";
+import { focusListStart } from "./rcq-toolbar";
 import type { Rcq } from "./schedule-schema";
 
 /** How the details were opened: only a keyboard open shows the close button's focus ring. */
@@ -30,10 +31,21 @@ export type RowBehaviour =
  */
 export type LaterRcqs = {
   readonly rcqs: readonly Rcq[];
-  readonly open: boolean;
-  readonly held: boolean;
+  readonly state: DisclosureState;
   readonly onToggle: () => void;
 };
+
+/**
+ * When the focused trigger leaves the page (the last later RCQ moved up as time passed), focus
+ * moves the way it does when the details close with nowhere better to go, not to the page's body.
+ * A ref cleanup runs before the trigger is removed, so it can still tell that it has focus.
+ */
+function keepFocusOnLeave(button: HTMLButtonElement | null): (() => void) | undefined {
+  if (button === null) return undefined;
+  return () => {
+    if (document.activeElement === button) queueMicrotask(focusListStart);
+  };
+}
 
 /** The "Later RCQs" trigger, with its count, for the content with this id. */
 export function LaterTrigger({
@@ -49,8 +61,8 @@ export function LaterTrigger({
     <DisclosureButton
       label="Later RCQs"
       count={formatCount(later.rcqs.length, "RCQ")}
-      open={later.open}
-      disabled={later.held}
+      state={later.state}
+      ref={keepFocusOnLeave}
       controls={controls}
       onToggle={later.onToggle}
       className={className}

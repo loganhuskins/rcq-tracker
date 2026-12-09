@@ -3,6 +3,7 @@ import {
   expect,
   expectFullRing,
   expectTargetSize,
+  gotoLive,
   openAt,
   rcqCard,
   tabTo,
@@ -491,7 +492,7 @@ test.describe("time moving on", () => {
   test("an RCQ moves to Past events at its local midnight without a reload", async ({ page }) => {
     // One minute before Norman Cards' day ends in Oklahoma (CST, UTC-6).
     await page.clock.install({ time: new Date("2027-02-14T05:59:00Z") });
-    await page.goto("./fixture/");
+    await gotoLive(page, "./fixture/");
     const norman = rcqCard(page)
       .getByRole("button", { name: /^Norman Cards/ })
       .filter({ visible: true });

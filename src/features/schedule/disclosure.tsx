@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 
@@ -65,39 +65,61 @@ export function Disclosure({
 }
 
 /**
+ * Where a DisclosureButton's content stands: closed, open, or held open by something else (such
+ * as selection, which needs every RCQ in view), when the trigger cannot close it.
+ */
+export type DisclosureState = "closed" | "open" | "held";
+
+/** The content shows when open or held open. */
+export function isShown(state: DisclosureState): boolean {
+  switch (state) {
+    case "closed":
+      return false;
+    case "open":
+    case "held":
+      return true;
+    default: {
+      const unreachable: never = state;
+      return unreachable;
+    }
+  }
+}
+
+/**
  * A Disclosure's trigger alone, for content the caller places and shows itself, such as rows of a
  * table that must stay in that table. It looks and behaves like the Disclosure's: a button that
- * exposes its expanded state and names what it controls.
+ * exposes its expanded state and names what it controls. Held open, it is disabled and muted.
  */
 export function DisclosureButton({
   label,
   count,
-  open,
-  disabled,
+  state,
   controls,
   onToggle,
   className,
+  ref,
 }: {
   label: string;
   count: string;
-  open: boolean;
-  /** Held in its state, such as open while every RCQ must be in view. */
-  disabled: boolean;
+  state: DisclosureState;
+  ref: Ref<HTMLButtonElement>;
   /** The id of the content it shows and hides. */
   controls: string;
   onToggle: () => void;
   className: string;
 }) {
+  const shown = isShown(state);
   return (
     <button
+      ref={ref}
       type="button"
-      aria-expanded={open}
+      aria-expanded={shown}
       aria-controls={controls}
-      disabled={disabled}
+      disabled={state === "held"}
       onClick={onToggle}
-      className={cn(TRIGGER, "disabled:cursor-default", className)}
+      className={cn(TRIGGER, "disabled:text-muted-foreground disabled:cursor-default", className)}
     >
-      <TriggerLabel label={label} count={count} chevronClassName={open ? "rotate-90" : ""} />
+      <TriggerLabel label={label} count={count} chevronClassName={shown ? "rotate-90" : ""} />
     </button>
   );
 }

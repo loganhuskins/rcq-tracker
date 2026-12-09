@@ -7,6 +7,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { isShown } from "./disclosure";
 import {
   activateRow,
   isRowSelected,
@@ -88,7 +89,11 @@ export function RcqTable({
           )}
         </TableBody>
         {later.rcqs.length === 0 ? null : (
-          <TableBody id={LATER_BODY_ID} hidden={!later.open} className="border-border/15 border-t">
+          <TableBody
+            id={LATER_BODY_ID}
+            hidden={!isShown(later.state)}
+            className="border-border/15 border-t"
+          >
             {later.rcqs.map((rcq) => (
               <RcqRow key={rcq.id} rcq={rcq} behaviour={behaviour} />
             ))}
