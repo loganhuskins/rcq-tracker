@@ -197,9 +197,10 @@ const rawSchedule = {
     },
   ],
   // Source (issue #3): The Mana Refuge from the owner's screenshots of the Wizards event locator;
-  // 5oz Knights' date, time and format from the owner, its address from the store's site; the rest
-  // from each store's Wizards event locator listings, read 2026-12-08 (issue #18). No fee where the
-  // source gives none (Oinkers Island's 2027-01-17 listing shows 0).
+  // 5oz Knights' address from the store's site; other stores' RCQs from their Wizards event locator
+  // listings, read 2026-12-08 (issue #18). 5oz Knights' RCQs and fee, and 2d6 Games' 2027 RCQs, from
+  // the local organiser's Round 3 post, sent by the owner 2026-12-09 (issue #23). No fee where the
+  // source gives none (Oinkers Island's 2027-01-17 listing shows 0; the post says "Price TBD").
   // How to add one: docs/development/adding-events.md.
   rcqs: [
     {
@@ -218,6 +219,7 @@ const rawSchedule = {
       startTime: "13:00",
       venue: "5oz-knights",
       format: "Standard",
+      fee: 25,
     },
     {
       id: "oinkers-island-2026-12-13",
@@ -245,6 +247,23 @@ const rawSchedule = {
       venue: "nevermore-books",
       format: "Standard",
       fee: 15,
+    },
+    {
+      id: "5oz-knights-2027-01-10",
+      round: "round-3",
+      date: "2027-01-10",
+      startTime: "13:00",
+      venue: "5oz-knights",
+      format: "Standard",
+      fee: 25,
+    },
+    {
+      id: "2d6-games-2027-01-16",
+      round: "round-3",
+      date: "2027-01-16",
+      startTime: "10:30",
+      venue: "2d6-games",
+      format: "Standard",
     },
     {
       id: "mana-refuge-2027-01-16",
@@ -280,6 +299,23 @@ const rawSchedule = {
       venue: "oinkers-island",
       format: "Limited",
       fee: 60,
+    },
+    {
+      id: "5oz-knights-2027-02-07",
+      round: "round-3",
+      date: "2027-02-07",
+      startTime: "13:00",
+      venue: "5oz-knights",
+      format: "Standard",
+      fee: 25,
+    },
+    {
+      id: "2d6-games-2027-02-13",
+      round: "round-3",
+      date: "2027-02-13",
+      startTime: "10:30",
+      venue: "2d6-games",
+      format: "Standard",
     },
     {
       id: "mana-refuge-2027-02-20",

@@ -115,6 +115,8 @@ test.describe("colour", () => {
       await page.getByRole("button", { name }).click();
     }
     // No toggle sets it; this proves the tokens stay coherent if one ever does.
+    // Badges transition their colours, so a read straight after the switch can catch one mid-fade.
+    await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
     await page.evaluate(() => document.documentElement.classList.add("dark"));
     const all = await painted(
       page,

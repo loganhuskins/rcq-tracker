@@ -47,7 +47,7 @@ describe("the schedule data", () => {
     ]);
   });
 
-  it("lists Hinton's 5oz Knights with no fee and the eleven Round 3 RCQs", () => {
+  it("lists Hinton's 5oz Knights and the fifteen Round 3 RCQs", () => {
     const hinton = realSchedule.rcqs.find((rcq) => rcq.city === "Hinton");
     expect(hinton).toMatchObject({
       id: "5oz-knights-2026-12-13",
@@ -56,7 +56,7 @@ describe("the schedule data", () => {
       premium: false,
       timezone: "America/Chicago",
     });
-    expect(hinton?.fee).toBeUndefined();
+    expect(hinton?.fee).toBe(25);
     expect(hinton?.endTime).toBeUndefined();
     expect(hinton?.link).toBeUndefined();
 
@@ -68,10 +68,14 @@ describe("the schedule data", () => {
       ["round-3", "2026-12-13", "10:00", "Oinkers Island", "Limited"],
       ["round-3", "2026-12-19", "13:00", "The Mana Refuge", "Standard"],
       ["round-3", "2026-12-19", "12:00", "Nevermore Books", "Standard"],
+      ["round-3", "2027-01-10", "13:00", "5oz Knights", "Standard"],
+      ["round-3", "2027-01-16", "10:30", "2d6 Games", "Standard"],
       ["round-3", "2027-01-16", "13:00", "The Mana Refuge", "Standard"],
       ["round-3", "2027-01-16", "12:00", "Nevermore Books", "Standard"],
       ["round-3", "2027-01-17", "11:00", "Oinkers Island", "Standard"],
       ["round-3", "2027-01-31", "10:00", "Oinkers Island", "Limited"],
+      ["round-3", "2027-02-07", "13:00", "5oz Knights", "Standard"],
+      ["round-3", "2027-02-13", "10:30", "2d6 Games", "Standard"],
       ["round-3", "2027-02-20", "12:00", "The Mana Refuge", "Limited"],
       ["round-3", "2027-02-20", "12:00", "Nevermore Books", "Standard"],
     ]);
@@ -79,14 +83,18 @@ describe("the schedule data", () => {
       realSchedule.rcqs.map((rcq) => [rcq.id, rcq.fee, rcq.premium, rcq.timezone, rcq.link]),
     ).toEqual([
       ["2d6-games-2026-12-12", 28, false, "America/Chicago", undefined],
-      ["5oz-knights-2026-12-13", undefined, false, "America/Chicago", undefined],
+      ["5oz-knights-2026-12-13", 25, false, "America/Chicago", undefined],
       ["oinkers-island-2026-12-13", 60, true, "America/Chicago", undefined],
       ["mana-refuge-2026-12-19", 25, false, "America/Chicago", undefined],
       ["nevermore-books-2026-12-19", 15, false, "America/Chicago", undefined],
+      ["5oz-knights-2027-01-10", 25, false, "America/Chicago", undefined],
+      ["2d6-games-2027-01-16", undefined, false, "America/Chicago", undefined],
       ["mana-refuge-2027-01-16", 25, false, "America/Chicago", undefined],
       ["nevermore-books-2027-01-16", 15, false, "America/Chicago", undefined],
       ["oinkers-island-2027-01-17", undefined, true, "America/Chicago", undefined],
       ["oinkers-island-2027-01-31", 60, true, "America/Chicago", undefined],
+      ["5oz-knights-2027-02-07", 25, false, "America/Chicago", undefined],
+      ["2d6-games-2027-02-13", undefined, false, "America/Chicago", undefined],
       ["mana-refuge-2027-02-20", 50, false, "America/Chicago", undefined],
       ["nevermore-books-2027-02-20", 15, false, "America/Chicago", undefined],
     ]);
