@@ -1,4 +1,4 @@
-import { Star } from "lucide-react";
+import { CalendarClock, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Rcq } from "./schedule-schema";
@@ -18,6 +18,20 @@ export function FormatBadge({ format }: { format: Rcq["format"] }) {
   return (
     <Badge variant="outline" data-format={format} className={cn(BADGE, FORMAT_COLOURS[format])}>
       {format}
+    </Badge>
+  );
+}
+
+/** Marks an RCQ whose date is not final; the caller shows it only for one. Dashed, as not yet set. */
+export function DateNotFinalBadge() {
+  return (
+    <Badge
+      variant="outline"
+      data-tentative
+      className={cn(BADGE, "bg-tentative text-tentative-foreground border-dashed")}
+    >
+      <CalendarClock aria-hidden />
+      Date not final
     </Badge>
   );
 }

@@ -18,7 +18,7 @@ import {
   RcqVenue,
   type RowBehaviour,
 } from "./rcq-parts";
-import { FormatBadge, PremiumBadge } from "./schedule-badges";
+import { DateNotFinalBadge, FormatBadge, PremiumBadge } from "./schedule-badges";
 import type { Rcq } from "./schedule-schema";
 
 const HEADINGS = ["Date & time", "Venue & city", "Format"];
@@ -81,6 +81,12 @@ export function RcqTable({ rcqs, behaviour }: { rcqs: readonly Rcq[]; behaviour:
                 <div className="text-muted-foreground">
                   <RcqTime rcq={rcq} />
                 </div>
+                {/* A property of the date, so under it. */}
+                {rcq.tentative === true ? (
+                  <div className="mt-1.5">
+                    <DateNotFinalBadge />
+                  </div>
+                ) : null}
               </TableCell>
               {/* The one cell that wraps, so a long venue name never widens the table. */}
               <TableCell className="w-full px-4 py-2.5 whitespace-normal">

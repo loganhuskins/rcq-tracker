@@ -4,7 +4,7 @@ import { CalendarButton } from "./calendar-button";
 import { formatDate, formatFee, mapsEmbedLink, mapsSearchLink } from "./format";
 import { rcqEntry } from "./ics";
 import { RcqDate, RcqTime } from "./rcq-parts";
-import { FormatBadge, PremiumBadge } from "./schedule-badges";
+import { DateNotFinalBadge, FormatBadge, PremiumBadge } from "./schedule-badges";
 import type { Rcq } from "./schedule-schema";
 import { ICON_ACTION } from "./surfaces";
 
@@ -41,6 +41,7 @@ export function RcqDetailsBody({ rcq }: { rcq: Rcq }) {
       <div className="flex flex-wrap items-center gap-2">
         <FormatBadge format={rcq.format} />
         {rcq.premium ? <PremiumBadge /> : null}
+        {rcq.tentative === true ? <DateNotFinalBadge /> : null}
       </div>
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
         <FactBox label="Date & time" action={<CalendarButton label={when} entry={rcqEntry(rcq)} />}>

@@ -10,7 +10,7 @@ function rcq(overrides: Partial<Rcq> = {}): Rcq {
     id: "shop-2026-12-19",
     round: "round-3",
     date: "2026-12-19",
-    startTime: "10:00",
+    time: { kind: "announced", start: "10:00" },
     timezone: "America/Chicago",
     venue: "The Shop",
     city: "Tulsa",
@@ -91,7 +91,12 @@ describe("timed entries", () => {
 
   it("last 8 hours without an end time and use the end time when given", () => {
     expect(valueOf(single(rcqEntry(rcq())), "DTEND")).toBe("20261220T000000Z");
-    expect(valueOf(single(rcqEntry(rcq({ endTime: "14:30" }))), "DTEND")).toBe("20261219T203000Z");
+    expect(
+      valueOf(
+        single(rcqEntry(rcq({ time: { kind: "announced", start: "10:00", end: "14:30" } }))),
+        "DTEND",
+      ),
+    ).toBe("20261219T203000Z");
   });
 
   it("follow the March and November daylight-saving changes", () => {
@@ -114,7 +119,9 @@ describe("timed entries", () => {
     // On 2027-03-14 in Chicago 02:45 does not exist and reads as 03:45 CDT (08:45Z), while the
     // end 03:15 CDT (08:15Z) is earlier, although 03:15 is after 02:45 on the clock.
     const entry = single(
-      rcqEntry(rcq({ date: "2027-03-14", startTime: "02:45", endTime: "03:15" })),
+      rcqEntry(
+        rcq({ date: "2027-03-14", time: { kind: "announced", start: "02:45", end: "03:15" } }),
+      ),
     );
     expect(valueOf(entry, "DTSTART")).toBe("20270314T084500Z");
     expect(valueOf(entry, "DTEND")).toBe("20270314T164500Z");
@@ -122,7 +129,9 @@ describe("timed entries", () => {
 
   it("keep a short entry across the spring-forward change when the end is still after the start", () => {
     const entry = single(
-      rcqEntry(rcq({ date: "2027-03-14", startTime: "01:45", endTime: "02:15" })),
+      rcqEntry(
+        rcq({ date: "2027-03-14", time: { kind: "announced", start: "01:45", end: "02:15" } }),
+      ),
     );
     expect(valueOf(entry, "DTSTART")).toBe("20270314T074500Z");
     expect(valueOf(entry, "DTEND")).toBe("20270314T081500Z");
@@ -151,6 +160,20 @@ describe("all-day entries", () => {
     expect(end).toMatchObject({ params: ";VALUE=DATE", value: "20270125" });
   });
 
+  it("hold an RCQ whose start time is not announced, on its date alone", () => {
+    const entry = single(rcqEntry(rcq({ time: { kind: "tba" } })));
+    expect(entry.find((property) => property.name === "DTSTART")).toMatchObject({
+      params: ";VALUE=DATE",
+      value: "20261219",
+    });
+    expect(entry.find((property) => property.name === "DTEND")).toMatchObject({
+      params: ";VALUE=DATE",
+      value: "20261220",
+    });
+    expect(valueOf(entry, "SUMMARY")).toBe("RCQ – The Shop (Modern)");
+    expect(valueOf(entry, "LOCATION")).toBe("The Shop\\, 1 Main St\\, Tulsa\\, OK");
+  });
+
   it("roll over month and year ends", () => {
     const month = single(rcEntry(nationalEvent({ firstDay: "2027-01-30", lastDay: "2027-01-31" })));
     expect(valueOf(month, "DTEND")).toBe("20270201");
@@ -170,6 +193,17 @@ describe("titles, location, description and link", () => {
     expect(valueOf(entry, "LOCATION")).toBe("The Shop\\, 1 Main St\\, Tulsa\\, OK");
     expect(valueOf(entry, "DESCRIPTION")).toBe("Entry fee: $25.50");
     expect(valueOf(entry, "URL")).toBe("https://example.com/a");
+  });
+
+  it("mark an RCQ whose date is not final as tentative, and say so in the summary", () => {
+    const entry = single(rcqEntry(rcq({ tentative: true })));
+    expect(valueOf(entry, "STATUS")).toBe("TENTATIVE");
+    expect(valueOf(entry, "SUMMARY")).toBe("RCQ – The Shop (Modern) – date not final");
+    expect(valueOf(entry, "DTSTART")).toBe("20261219T160000Z");
+  });
+
+  it("give a final date no status", () => {
+    expect(valueOf(single(rcqEntry(rcq())), "STATUS")).toBeUndefined();
   });
 
   it("format a whole fee without cents", () => {

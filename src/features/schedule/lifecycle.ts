@@ -33,8 +33,13 @@ function byFirstDay(first: NationalEvent, second: NationalEvent): number {
   return first.firstDay.localeCompare(second.firstDay);
 }
 
+/** A key that sorts by date, then start time; a time still TBA sorts after every clock time. */
+function startKey(rcq: Rcq): string {
+  return `${rcq.date}T${rcq.time.kind === "announced" ? rcq.time.start : "TBA"}`;
+}
+
 function byStart(first: Rcq, second: Rcq): number {
-  return `${first.date}T${first.startTime}`.localeCompare(`${second.date}T${second.startTime}`);
+  return startKey(first).localeCompare(startKey(second));
 }
 
 /** National events and Rounds are dated in the default zone; they last through their last day. */

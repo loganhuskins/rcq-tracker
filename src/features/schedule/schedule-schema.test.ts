@@ -66,7 +66,8 @@ describe("parseScheduleData", () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.data.rcqs[0]?.timezone).toBe("America/Chicago");
-      expect(result.data.rcqs[0]?.endTime).toBeUndefined();
+      expect(result.data.rcqs[0]?.time).toEqual({ kind: "announced", start: "13:00" });
+      expect(result.data.rcqs[0]?.tentative).toBeUndefined();
     }
   });
 
@@ -117,6 +118,39 @@ describe("field validation", () => {
     const lines = problemsOf(data({ venue: override }));
     expect(lines).toHaveLength(1);
     expect(lines[0]?.startsWith(`${venueName}: ${field} `)).toBe(true);
+  });
+
+  it("keeps an end time after the start", () => {
+    const result = parseScheduleData(data({ rcq: { endTime: "21:00" } }));
+    expect(result.ok && result.data.rcqs[0]?.time).toEqual({
+      kind: "announced",
+      start: "13:00",
+      end: "21:00",
+    });
+  });
+
+  it("accepts an RCQ whose start time is not announced: its time is TBA", () => {
+    const { startTime: _left, ...unannounced } = rcq;
+    const result = parseScheduleData({ ...data(), rcqs: [unannounced] });
+    expect(result.ok && result.data.rcqs[0]?.time).toEqual({ kind: "tba" });
+  });
+
+  it("rejects an end time without a start time, saying to leave both out", () => {
+    const { startTime: _left, ...unannounced } = rcq;
+    expect(problemsOf({ ...data(), rcqs: [{ ...unannounced, endTime: "21:00" }] })).toEqual([
+      `${rcqName}: endTime needs a startTime; leave both out until the start time is announced`,
+    ]);
+  });
+
+  it("accepts tentative: true, for a date that is not final", () => {
+    const result = parseScheduleData(data({ rcq: { tentative: true } }));
+    expect(result.ok && result.data.rcqs[0]?.tentative).toBe(true);
+  });
+
+  it("rejects tentative: false, saying to leave it out", () => {
+    expect(problemsOf(data({ rcq: { tentative: false } }))).toEqual([
+      `${rcqName}: tentative must be true, or left out when the date is final`,
+    ]);
   });
 
   it("accepts a fee with two decimals, a zero fee, and http and https links", () => {
@@ -268,7 +302,7 @@ describe("venues", () => {
       id: "mana-refuge-2026-12-19",
       round: "round-3",
       date: "2026-12-19",
-      startTime: "13:00",
+      time: { kind: "announced", start: "13:00" },
       venue: "The Mana Refuge",
       city: "Lawton",
       state: "OK",

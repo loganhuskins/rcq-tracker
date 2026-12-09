@@ -195,12 +195,31 @@ const rawSchedule = {
       address: "745 N Aspen Ave, Broken Arrow, OK 74012",
       premium: true,
     },
+    // Game HQ's and Mithril Adventures' addresses from the owner, 2026-12-09 (issue #25). Neither
+    // is marked premium: no source says so.
+    {
+      id: "game-hq",
+      name: "Game HQ",
+      city: "Oklahoma City",
+      state: "OK",
+      address: "9118 S Western Ave, Suite B, Oklahoma City, OK 73139",
+    },
+    {
+      id: "mithril-adventures",
+      name: "Mithril Adventures",
+      city: "Okmulgee",
+      state: "OK",
+      address: "215 W 7th St, Okmulgee, OK 74447",
+    },
   ],
   // Source (issue #3): The Mana Refuge from the owner's screenshots of the Wizards event locator;
   // 5oz Knights' address from the store's site; other stores' RCQs from their Wizards event locator
   // listings, read 2026-12-08 (issue #18). 5oz Knights' RCQs and fee, and 2d6 Games' 2027 RCQs, from
   // the local organiser's Round 3 post, sent by the owner 2026-12-09 (issue #23). No fee where the
   // source gives none (Oinkers Island's 2027-01-17 listing shows 0; the post says "Price TBD").
+  // Game HQ's and Mithril Adventures' RCQs from the same post and the owner, 2026-12-09 (issue #25):
+  // Game HQ's 2027-02-21 date is not final, and Mithril Adventures' start time and fee are not
+  // announced.
   // How to add one: docs/development/adding-events.md.
   rcqs: [
     {
@@ -249,6 +268,16 @@ const rawSchedule = {
       fee: 15,
     },
     {
+      id: "game-hq-2027-01-09",
+      round: "round-3",
+      date: "2027-01-09",
+      startTime: "12:00",
+      venue: "game-hq",
+      format: "Standard",
+      fee: 25,
+      link: "https://melee.gg/Tournament/View/517789",
+    },
+    {
       id: "5oz-knights-2027-01-10",
       round: "round-3",
       date: "2027-01-10",
@@ -290,6 +319,16 @@ const rawSchedule = {
       startTime: "11:00",
       venue: "oinkers-island",
       format: "Standard",
+    },
+    {
+      id: "game-hq-2027-01-30",
+      round: "round-3",
+      date: "2027-01-30",
+      startTime: "15:00",
+      venue: "game-hq",
+      format: "Limited",
+      fee: 50,
+      link: "https://melee.gg/Tournament/View/517823",
     },
     {
       id: "oinkers-island-2027-01-31",
@@ -334,6 +373,24 @@ const rawSchedule = {
       venue: "nevermore-books",
       format: "Standard",
       fee: 15,
+    },
+    {
+      id: "game-hq-2027-02-21",
+      round: "round-3",
+      date: "2027-02-21",
+      startTime: "12:00",
+      tentative: true,
+      venue: "game-hq",
+      format: "Standard",
+      fee: 25,
+      link: "https://melee.gg/Tournament/View/517834",
+    },
+    {
+      id: "mithril-adventures-2027-03-06",
+      round: "round-3",
+      date: "2027-03-06",
+      venue: "mithril-adventures",
+      format: "Standard",
     },
   ],
 };

@@ -10,7 +10,7 @@ import {
   RcqVenue,
   type RowBehaviour,
 } from "./rcq-parts";
-import { FormatBadge, PremiumBadge } from "./schedule-badges";
+import { DateNotFinalBadge, FormatBadge, PremiumBadge } from "./schedule-badges";
 import type { Rcq } from "./schedule-schema";
 
 /**
@@ -41,6 +41,7 @@ export function RcqCards({ rcqs, behaviour }: { rcqs: readonly Rcq[]; behaviour:
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <FormatBadge format={rcq.format} />
               {rcq.premium ? <PremiumBadge /> : null}
+              {rcq.tentative === true ? <DateNotFinalBadge /> : null}
             </div>
           </div>
           <RcqTrailing behaviour={behaviour} />

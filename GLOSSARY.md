@@ -26,6 +26,12 @@ _Avoid_: Qualification, slot
 A store Wizards marks as WPN Premium (the `isPremium` flag of its Wizards event locator record). The schedule shows a badge on an RCQ held at one; it says nothing about how many Invites the RCQ awards.
 _Avoid_: Legendary store, premium venue
 
+**Time TBA**:
+An RCQ whose start time is not announced. It shows "Time TBA" in place of the time, lists after its day's RCQs that have a time, and goes into a calendar as an all-day event on its date.
+
+**Date not final**:
+An RCQ whose organiser has not confirmed its date (`tentative: true` in the data). It shows a "Date not final" badge, and its calendar entry is marked tentative; it sorts, selects and exports like any other RCQ.
+
 **Regional Championship (RC)**:
 A US tournament that Invites lead to.
 _Avoid_: Regional, destination

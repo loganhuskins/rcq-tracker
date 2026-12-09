@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { realSchedule } from "./schedule-data";
+import type { Rcq } from "./schedule-schema";
+
+/** An RCQ's start time, or "TBA". */
+const start = (rcq: Rcq): string => (rcq.time.kind === "announced" ? rcq.time.start : "TBA");
+
+/** The first real RCQ at the named venue. */
+const firstAt = (venue: string) => realSchedule.rcqs.find((rcq) => rcq.venue === venue);
 
 describe("the schedule data", () => {
   it("lists the two verified Rounds and the RCs each feeds", () => {
@@ -47,7 +54,7 @@ describe("the schedule data", () => {
     ]);
   });
 
-  it("lists Hinton's 5oz Knights and the fifteen Round 3 RCQs", () => {
+  it("lists Hinton's 5oz Knights and the nineteen Round 3 RCQs", () => {
     const hinton = realSchedule.rcqs.find((rcq) => rcq.city === "Hinton");
     expect(hinton).toMatchObject({
       id: "5oz-knights-2026-12-13",
@@ -55,29 +62,33 @@ describe("the schedule data", () => {
       address: "121 W. Main St., Hinton, OK 73047",
       premium: false,
       timezone: "America/Chicago",
+      time: { kind: "announced", start: "13:00" },
     });
     expect(hinton?.fee).toBe(25);
-    expect(hinton?.endTime).toBeUndefined();
     expect(hinton?.link).toBeUndefined();
 
     expect(
-      realSchedule.rcqs.map((rcq) => [rcq.round, rcq.date, rcq.startTime, rcq.venue, rcq.format]),
+      realSchedule.rcqs.map((rcq) => [rcq.round, rcq.date, start(rcq), rcq.venue, rcq.format]),
     ).toEqual([
       ["round-3", "2026-12-12", "10:30", "2d6 Games", "Standard"],
       ["round-3", "2026-12-13", "13:00", "5oz Knights", "Standard"],
       ["round-3", "2026-12-13", "10:00", "Oinkers Island", "Limited"],
       ["round-3", "2026-12-19", "13:00", "The Mana Refuge", "Standard"],
       ["round-3", "2026-12-19", "12:00", "Nevermore Books", "Standard"],
+      ["round-3", "2027-01-09", "12:00", "Game HQ", "Standard"],
       ["round-3", "2027-01-10", "13:00", "5oz Knights", "Standard"],
       ["round-3", "2027-01-16", "10:30", "2d6 Games", "Standard"],
       ["round-3", "2027-01-16", "13:00", "The Mana Refuge", "Standard"],
       ["round-3", "2027-01-16", "12:00", "Nevermore Books", "Standard"],
       ["round-3", "2027-01-17", "11:00", "Oinkers Island", "Standard"],
+      ["round-3", "2027-01-30", "15:00", "Game HQ", "Limited"],
       ["round-3", "2027-01-31", "10:00", "Oinkers Island", "Limited"],
       ["round-3", "2027-02-07", "13:00", "5oz Knights", "Standard"],
       ["round-3", "2027-02-13", "10:30", "2d6 Games", "Standard"],
       ["round-3", "2027-02-20", "12:00", "The Mana Refuge", "Limited"],
       ["round-3", "2027-02-20", "12:00", "Nevermore Books", "Standard"],
+      ["round-3", "2027-02-21", "12:00", "Game HQ", "Standard"],
+      ["round-3", "2027-03-06", "TBA", "Mithril Adventures", "Standard"],
     ]);
     expect(
       realSchedule.rcqs.map((rcq) => [rcq.id, rcq.fee, rcq.premium, rcq.timezone, rcq.link]),
@@ -87,17 +98,59 @@ describe("the schedule data", () => {
       ["oinkers-island-2026-12-13", 60, true, "America/Chicago", undefined],
       ["mana-refuge-2026-12-19", 25, false, "America/Chicago", undefined],
       ["nevermore-books-2026-12-19", 15, false, "America/Chicago", undefined],
+      [
+        "game-hq-2027-01-09",
+        25,
+        false,
+        "America/Chicago",
+        "https://melee.gg/Tournament/View/517789",
+      ],
       ["5oz-knights-2027-01-10", 25, false, "America/Chicago", undefined],
       ["2d6-games-2027-01-16", undefined, false, "America/Chicago", undefined],
       ["mana-refuge-2027-01-16", 25, false, "America/Chicago", undefined],
       ["nevermore-books-2027-01-16", 15, false, "America/Chicago", undefined],
       ["oinkers-island-2027-01-17", undefined, true, "America/Chicago", undefined],
+      [
+        "game-hq-2027-01-30",
+        50,
+        false,
+        "America/Chicago",
+        "https://melee.gg/Tournament/View/517823",
+      ],
       ["oinkers-island-2027-01-31", 60, true, "America/Chicago", undefined],
       ["5oz-knights-2027-02-07", 25, false, "America/Chicago", undefined],
       ["2d6-games-2027-02-13", undefined, false, "America/Chicago", undefined],
       ["mana-refuge-2027-02-20", 50, false, "America/Chicago", undefined],
       ["nevermore-books-2027-02-20", 15, false, "America/Chicago", undefined],
+      [
+        "game-hq-2027-02-21",
+        25,
+        false,
+        "America/Chicago",
+        "https://melee.gg/Tournament/View/517834",
+      ],
+      ["mithril-adventures-2027-03-06", undefined, false, "America/Chicago", undefined],
     ]);
+  });
+
+  it("marks only Game HQ's 2027-02-21 RCQ as a date not final", () => {
+    expect(realSchedule.rcqs.filter((rcq) => rcq.tentative === true).map((rcq) => rcq.id)).toEqual([
+      "game-hq-2027-02-21",
+    ]);
+  });
+
+  it("lists Game HQ and Mithril Adventures at the owner's addresses", () => {
+    expect(firstAt("Game HQ")).toMatchObject({
+      city: "Oklahoma City",
+      state: "OK",
+      address: "9118 S Western Ave, Suite B, Oklahoma City, OK 73139",
+    });
+    expect(firstAt("Mithril Adventures")).toMatchObject({
+      city: "Okmulgee",
+      state: "OK",
+      address: "215 W 7th St, Okmulgee, OK 74447",
+      premium: false,
+    });
   });
 
   it("marks DZ Comics and Oinkers Island, and only them, as Premium stores", () => {

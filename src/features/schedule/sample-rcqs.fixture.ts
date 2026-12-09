@@ -14,7 +14,7 @@ function sample(
     id,
     round: "round-3",
     date,
-    startTime: "10:00",
+    time: { kind: "announced", start: "10:00" },
     timezone: "America/Chicago",
     venue,
     city,
@@ -79,7 +79,7 @@ function listed(
     id,
     round: "round-3",
     date,
-    startTime: "13:00",
+    time: { kind: "announced", start: "13:00" },
     timezone: "America/Chicago",
     venue,
     city,
@@ -109,5 +109,30 @@ export const snapshotSchedule: Schedule = {
     ),
     listed("mana-refuge-2026-12-19", "2026-12-19", "The Mana Refuge", "Lawton", refuge, 25),
     listed("mana-refuge-2027-01-16", "2027-01-16", "The Mana Refuge", "Lawton", refuge, 25),
+  ],
+};
+
+/**
+ * The snapshot's three RCQs and two that are not settled: one whose start time is not announced
+ * (Time TBA), on the same day as a timed one, and one whose date is not final (Date not final).
+ * The Time TBA one has a twin the next day at the longest time, "12:00 PM CST", to measure against.
+ */
+export const unsettledSchedule: Schedule = {
+  ...snapshotSchedule,
+  rcqs: [
+    ...snapshotSchedule.rcqs,
+    {
+      ...sample("sample-time-tba", "2026-12-19", "Tulsa Games", "Tulsa", "Limited", false),
+      time: { kind: "tba" },
+    },
+    {
+      ...sample("sample-noon", "2026-12-20", "Edmond Dice", "Edmond", "Limited", false),
+      time: { kind: "announced", start: "12:00" },
+    },
+    {
+      ...sample("sample-date-not-final", "2027-01-09", "Moore Hobby", "Moore", "Standard", false),
+      time: { kind: "announced", start: "12:00" },
+      tentative: true,
+    },
   ],
 };

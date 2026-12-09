@@ -6,14 +6,8 @@ import type { NationalEvent, Rcq } from "./schedule-schema";
 const defaultDurationMs = 8 * 60 * 60 * 1000;
 const foldLimit = 75;
 
-export type CalendarEntry = {
-  /** The event id; the UID is derived from it so a single export and a batch agree. */
-  readonly id: string;
-  readonly title: string;
-  readonly location?: string;
-  readonly description?: string;
-  readonly link?: string;
-} & (
+/** When an entry runs: from a start time in a zone, or over whole days. */
+type EntryTiming =
   | {
       readonly kind: "timed";
       readonly date: string;
@@ -21,8 +15,18 @@ export type CalendarEntry = {
       readonly endTime?: string;
       readonly timeZone: string;
     }
-  | { readonly kind: "all-day"; readonly firstDay: string; readonly lastDay: string }
-);
+  | { readonly kind: "all-day"; readonly firstDay: string; readonly lastDay: string };
+
+export type CalendarEntry = {
+  /** The event id; the UID is derived from it so a single export and a batch agree. */
+  readonly id: string;
+  readonly title: string;
+  readonly location?: string;
+  readonly description?: string;
+  readonly link?: string;
+  /** The date is not final: the entry carries STATUS:TENTATIVE. */
+  readonly tentative?: true;
+} & EntryTiming;
 
 function escapeText(value: string): string {
   return value
@@ -97,6 +101,7 @@ function eventLines(entry: CalendarEntry, stamp: Date): string[] {
       return unreachable;
     }
   }
+  if (entry.tentative === true) lines.push("STATUS:TENTATIVE");
   lines.push(`SUMMARY:${escapeText(entry.title)}`);
   if (entry.location !== undefined) lines.push(`LOCATION:${escapeText(entry.location)}`);
   if (entry.description !== undefined) lines.push(`DESCRIPTION:${escapeText(entry.description)}`);
@@ -118,18 +123,36 @@ export function buildCalendar(entries: readonly CalendarEntry[], stamp: Date): s
   return lines.map((line) => `${fold(line)}\r\n`).join("");
 }
 
+/** When an RCQ's entry runs: from its start time, or all day on its date while the time is TBA. */
+function rcqTiming(rcq: Rcq): EntryTiming {
+  switch (rcq.time.kind) {
+    case "announced":
+      return {
+        kind: "timed",
+        date: rcq.date,
+        startTime: rcq.time.start,
+        ...(rcq.time.end === undefined ? {} : { endTime: rcq.time.end }),
+        timeZone: rcq.timezone,
+      };
+    case "tba":
+      return { kind: "all-day", firstDay: rcq.date, lastDay: rcq.date };
+    default: {
+      const unreachable: never = rcq.time;
+      return unreachable;
+    }
+  }
+}
+
 export function rcqEntry(rcq: Rcq): CalendarEntry {
+  const title = `RCQ – ${rcq.venue} (${rcq.format})`;
   return {
-    kind: "timed",
+    ...rcqTiming(rcq),
     id: rcq.id,
-    title: `RCQ – ${rcq.venue} (${rcq.format})`,
+    title: rcq.tentative === true ? `${title} – date not final` : title,
     location: `${rcq.venue}, ${rcq.address}`,
     ...(rcq.fee === undefined ? {} : { description: `Entry fee: ${formatFee(rcq.fee)}` }),
-    date: rcq.date,
-    startTime: rcq.startTime,
-    ...(rcq.endTime === undefined ? {} : { endTime: rcq.endTime }),
-    timeZone: rcq.timezone,
     ...(rcq.link === undefined ? {} : { link: rcq.link }),
+    ...(rcq.tentative === true ? { tentative: true } : {}),
   };
 }
 
