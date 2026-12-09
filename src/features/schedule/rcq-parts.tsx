@@ -1,8 +1,10 @@
 import { ChevronRight } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { formatDate, formatTime } from "./format";
+import { DisclosureButton, type DisclosureState } from "./disclosure";
+import { formatCount, formatDate, formatTime } from "./format";
 import { localDateTime } from "./local-time";
+import { focusListStart } from "./rcq-toolbar";
 import type { Rcq } from "./schedule-schema";
 
 /** How the details were opened: only a keyboard open shows the close button's focus ring. */
@@ -22,6 +24,51 @@ export type RowBehaviour =
       readonly isSelected: (rcq: Rcq) => boolean;
       readonly onToggle: (rcq: Rcq) => void;
     };
+
+/**
+ * The upcoming RCQs after the first 8, behind "Later RCQs", and whether they show. While selecting
+ * they show and the trigger is held, so Select all never selects an RCQ out of view.
+ */
+export type LaterRcqs = {
+  readonly rcqs: readonly Rcq[];
+  readonly state: DisclosureState;
+  readonly onToggle: () => void;
+};
+
+/**
+ * When the focused trigger leaves the page (the last later RCQ moved up as time passed), focus
+ * moves the way it does when the details close with nowhere better to go, not to the page's body.
+ * A ref cleanup runs before the trigger is removed, so it can still tell that it has focus.
+ */
+function keepFocusOnLeave(button: HTMLButtonElement | null): (() => void) | undefined {
+  if (button === null) return undefined;
+  return () => {
+    if (document.activeElement === button) queueMicrotask(focusListStart);
+  };
+}
+
+/** The "Later RCQs" trigger, with its count, for the content with this id. */
+export function LaterTrigger({
+  later,
+  controls,
+  className,
+}: {
+  later: LaterRcqs;
+  controls: string;
+  className: string;
+}) {
+  return (
+    <DisclosureButton
+      label="Later RCQs"
+      count={formatCount(later.rcqs.length, "RCQ")}
+      state={later.state}
+      ref={keepFocusOnLeave}
+      controls={controls}
+      onToggle={later.onToggle}
+      className={className}
+    />
+  );
+}
 
 export function isRowSelected(rcq: Rcq, behaviour: RowBehaviour): boolean {
   return behaviour.status === "selecting" && behaviour.isSelected(rcq);

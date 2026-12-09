@@ -3,6 +3,7 @@ import {
   expect,
   expectFullRing,
   expectTargetSize,
+  gotoLive,
   openAt,
   rcqCard,
   tabTo,
@@ -58,22 +59,18 @@ test.describe("the real schedule on 2026-12-08", () => {
   }) => {
     await openAt(page, "2026-12-08");
     const rcs = rcSection(page);
-    await expect(rcs.getByRole("heading", { level: 3 })).toHaveText([
-      "St. Louis, MO",
-      "San Diego, CA",
-      "Louisville, KY",
-      "Richmond, VA",
-    ]);
+    // The visible RCs sit under their Rounds' h3s; Future seasons lists its RCs as before.
+    const visible = ["St. Louis, MO", "San Diego, CA", "Louisville, KY", "Richmond, VA"];
+    await expect(rcs.getByRole("heading", { level: 4 })).toHaveText(visible);
     const future = rcs.getByRole("button", { name: /Future seasons/ });
     await expect(future).toHaveText(/Future seasons\s*4 RCs/);
     await expect(future).toHaveAttribute("aria-expanded", "false");
     await future.click();
     await expect(future).toHaveAttribute("aria-expanded", "true");
+    await expect(rcs.getByRole("heading", { level: 4 })).toHaveText(visible);
     await expect(rcs.getByRole("heading", { level: 3 })).toHaveText([
-      "St. Louis, MO",
-      "San Diego, CA",
-      "Louisville, KY",
-      "Richmond, VA",
+      "Round 2",
+      "Round 3 · these RCQs",
       "Atlanta, GA",
       "Milwaukee, WI",
       "Pittsburgh, PA",
@@ -246,7 +243,7 @@ test.describe("the sample fixture", () => {
 
   test("moves the RC and Spotlight sections on as events finish", async ({ page }) => {
     await openAt(page, "2027-01-20", "./fixture/");
-    await expect(rcSection(page).getByRole("heading", { level: 3 })).toHaveText([
+    await expect(rcSection(page).getByRole("heading", { level: 4 })).toHaveText([
       "St. Louis, MO",
       "San Diego, CA",
       "Louisville, KY",
@@ -495,7 +492,7 @@ test.describe("time moving on", () => {
   test("an RCQ moves to Past events at its local midnight without a reload", async ({ page }) => {
     // One minute before Norman Cards' day ends in Oklahoma (CST, UTC-6).
     await page.clock.install({ time: new Date("2027-02-14T05:59:00Z") });
-    await page.goto("./fixture/");
+    await gotoLive(page, "./fixture/");
     const norman = rcqCard(page)
       .getByRole("button", { name: /^Norman Cards/ })
       .filter({ visible: true });

@@ -4,18 +4,29 @@ import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { downloadCalendar } from "./calendar-download";
-import { formatDateRange } from "./format";
+import { formatDateRange, formatQualifiesFor } from "./format";
 import { rcqEntry } from "./ics";
 import type { RcqSchedule } from "./lifecycle";
-import type { Round } from "./schedule-schema";
+import type { NationalEvent, Round } from "./schedule-schema";
 import { BAND } from "./surfaces";
 import type { Selection } from "./use-selection";
 
 /** A toolbar control: 44px tall, the shared press treatment, mono label. */
 const CONTROL = "h-11 gap-1.5 px-2.5 font-mono text-xs font-bold";
 
-export const SELECT_EVENTS_ID = "select-events";
+const SELECT_EVENTS_ID = "select-events";
 export const UPCOMING_HEADING_ID = "upcoming-heading";
+
+/**
+ * Focus "Select events", else the list's heading: where focus goes when the control it was on
+ * has left the page.
+ */
+export function focusListStart(): void {
+  [document.getElementById(SELECT_EVENTS_ID), document.getElementById(UPCOMING_HEADING_ID)]
+    .filter((element) => element !== null)
+    .find((element) => element.checkVisibility({ visibilityProperty: true }))
+    ?.focus();
+}
 
 /** Swap the toolbar's state and move focus into the new one, since the control just pressed is hidden by it. */
 function swap(change: () => void, target: RefObject<HTMLButtonElement | null>): void {
@@ -23,12 +34,28 @@ function swap(change: () => void, target: RefObject<HTMLButtonElement | null>): 
   target.current?.focus();
 }
 
-/** The Round's label and dates on one line, breaking only between the two at a narrow width. */
-function RoundLine({ round }: { round: Round }) {
+/**
+ * The Round's label and dates on one line, breaking only between the two at a narrow width, and
+ * under it the RCs the Round's RCQs qualify for, when any is still to come. One paragraph, the
+ * band's only one, so the band's one row under the controls holds both lines in either state.
+ */
+function RoundLine({
+  round,
+  relevantRcs,
+}: {
+  round: Round;
+  relevantRcs: readonly NationalEvent[];
+}) {
+  const qualifiesFor = formatQualifiesFor(relevantRcs.map((event) => event.title));
   return (
-    <p className="col-start-1 row-start-2 font-mono text-xs font-bold">
-      <span className="whitespace-nowrap">{round.label} ·</span>{" "}
-      <span className="whitespace-nowrap">{formatDateRange(round.startDate, round.endDate)}</span>
+    <p className="col-start-1 row-start-2 text-xs">
+      <span className="block font-mono font-bold">
+        <span className="whitespace-nowrap">{round.label} ·</span>{" "}
+        <span className="whitespace-nowrap">{formatDateRange(round.startDate, round.endDate)}</span>
+      </span>
+      {qualifiesFor === undefined ? null : (
+        <span className="mt-1 block font-semibold">{qualifiesFor}</span>
+      )}
     </p>
   );
 }
@@ -40,7 +67,15 @@ function RoundLine({ round }: { round: Round }) {
  * them in either state; the hidden one is "invisible", which also takes it out of the
  * accessibility tree and the tab order. The heading stays exposed in both.
  */
-export function RcqToolbar({ rcqs, selection }: { rcqs: RcqSchedule; selection: Selection }) {
+export function RcqToolbar({
+  rcqs,
+  relevantRcs,
+  selection,
+}: {
+  rcqs: RcqSchedule;
+  relevantRcs: readonly NationalEvent[];
+  selection: Selection;
+}) {
   const { selecting, selected } = selection;
   const round = rcqs.status === "round" ? rcqs.round : undefined;
   const canSelect = rcqs.status === "round" && rcqs.upcoming.length > 0;
@@ -138,7 +173,7 @@ export function RcqToolbar({ rcqs, selection }: { rcqs: RcqSchedule; selection: 
           </Button>
         </div>
       </div>
-      {round === undefined ? null : <RoundLine round={round} />}
+      {round === undefined ? null : <RoundLine round={round} relevantRcs={relevantRcs} />}
     </div>
   );
 }

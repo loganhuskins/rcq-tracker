@@ -113,6 +113,30 @@ export const snapshotSchedule: Schedule = {
 };
 
 /**
+ * Twelve RCQs, more than the list shows before "Later RCQs": the snapshot's three and nine more,
+ * the last on 2027-03-06. With them an RC that no Round feeds, dated among the visible RCs.
+ */
+export const longSchedule: Schedule = {
+  ...snapshotSchedule,
+  rcs: [
+    ...snapshotSchedule.rcs,
+    { id: "sample-unfed", title: "Unfed City, OK", firstDay: "2027-03-13", lastDay: "2027-03-14" },
+  ],
+  rcqs: [
+    ...snapshotSchedule.rcqs,
+    sample("long-1", "2026-12-20", "Tulsa Games", "Tulsa", "Standard", 1),
+    sample("long-2", "2027-01-09", "Edmond Dice", "Edmond", "Modern", 1),
+    sample("long-3", "2027-01-23", "Norman Cards", "Norman", "Pioneer", 1),
+    sample("long-4", "2027-01-30", "Moore Hobby", "Moore", "Limited", 1),
+    sample("long-5", "2027-02-06", "Stillwater Gaming", "Stillwater", "Standard", 1),
+    sample("long-6", "2027-02-13", "Card Kingdom OKC", "Oklahoma City", "Modern", 1),
+    sample("long-7", "2027-02-20", "Tulsa Games", "Tulsa", "Pioneer", 1),
+    sample("long-8", "2027-02-27", "Edmond Dice", "Edmond", "Limited", 1),
+    sample("long-9", "2027-03-06", "Moore Hobby", "Moore", "Standard", 1),
+  ],
+};
+
+/**
  * The snapshot's three RCQs and two that are not settled: one whose start time is not announced
  * (Time TBA), on the same day as a timed one, and one whose date is not final (Date not final).
  * The Time TBA one has a twin the next day at the longest time, "12:00 PM CST", to measure against.

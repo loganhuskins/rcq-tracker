@@ -4,6 +4,8 @@ import {
   formatDate,
   formatDateRange,
   formatFee,
+  formatQualifiesFor,
+  formatRoundName,
   formatTime,
   mapsEmbedLink,
   mapsSearchLink,
@@ -71,6 +73,38 @@ describe("mapsEmbedLink", () => {
     expect(mapsEmbedLink("Games & Co", "1 Main St #2")).toBe(
       "https://www.google.com/maps?q=Games%20%26%20Co%2C%201%20Main%20St%20%232&output=embed",
     );
+  });
+});
+
+describe("formatRoundName", () => {
+  it("shows the Round without its season", () => {
+    expect(formatRoundName("2026–27 · Round 3")).toBe("Round 3");
+  });
+
+  it("keeps a label with no season as it is", () => {
+    expect(formatRoundName("Round 1")).toBe("Round 1");
+  });
+});
+
+describe("formatQualifiesFor", () => {
+  it("names one RC on its own", () => {
+    expect(formatQualifiesFor(["Louisville, KY"])).toBe("Qualifies for Louisville, KY");
+  });
+
+  it("joins two RCs with and", () => {
+    expect(formatQualifiesFor(["Louisville, KY", "Richmond, VA"])).toBe(
+      "Qualifies for Louisville, KY and Richmond, VA",
+    );
+  });
+
+  it("lists three or more with commas and a final and", () => {
+    expect(formatQualifiesFor(["St. Louis, MO", "Louisville, KY", "Richmond, VA"])).toBe(
+      "Qualifies for St. Louis, MO; Louisville, KY; and Richmond, VA",
+    );
+  });
+
+  it("says nothing with no RC", () => {
+    expect(formatQualifiesFor([])).toBeUndefined();
   });
 });
 
