@@ -1,4 +1,4 @@
-import { formatFee } from "./format";
+import { formatCount, formatFee } from "./format";
 import { instantAt } from "./local-time";
 import type { NationalEvent, Rcq } from "./schedule-schema";
 
@@ -145,12 +145,16 @@ function rcqTiming(rcq: Rcq): EntryTiming {
 
 export function rcqEntry(rcq: Rcq): CalendarEntry {
   const title = `RCQ – ${rcq.venue} (${rcq.format})`;
+  const details = [
+    ...(rcq.fee === undefined ? [] : [`Entry fee: ${formatFee(rcq.fee)}`]),
+    formatCount(rcq.invites, "invite"),
+  ];
   return {
     ...rcqTiming(rcq),
     id: rcq.id,
     title: rcq.tentative === true ? `${title} – date not final` : title,
     location: `${rcq.venue}, ${rcq.address}`,
-    ...(rcq.fee === undefined ? {} : { description: `Entry fee: ${formatFee(rcq.fee)}` }),
+    description: details.join("\n"),
     ...(rcq.link === undefined ? {} : { link: rcq.link }),
     ...(rcq.tentative === true ? { tentative: true } : {}),
   };

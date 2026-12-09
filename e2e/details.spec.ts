@@ -154,9 +154,8 @@ test.describe("RCQ details", () => {
     await venueButton(page, KNIGHTS).click();
     const dialog = details(page);
     await expect(dialog.getByText("Standard", { exact: true })).toBeVisible();
-    // Neither an Invite count nor, for a store that is not premium, a Premium store badge.
-    await expect(dialog.getByText(/invite/)).toHaveCount(0);
-    await expect(dialog.getByText("Premium store")).toHaveCount(0);
+    // The details state the Invite count even for one, which the list never marks.
+    await expect(dialog.getByText(/invite/)).toHaveText(["1 invite"]);
     await expect(dialog.getByRole("group", { name: "Date & time" })).toHaveText(
       /^Date & time\s*Sun, Dec 13, 2026\s*1:00 PM CST$/,
     );
@@ -201,11 +200,11 @@ test.describe("RCQ details", () => {
     );
   });
 
-  test("an RCQ at a Premium store with an event link shows both", async ({ page }) => {
+  test("an RCQ with two Invites and an event link shows both", async ({ page }) => {
     await openAt(page, "2026-12-08", "./fixture/");
     await venueButton(page, "Norman Cards, Sat, Feb 13, 2027").click();
     const dialog = details(page);
-    await expect(dialog.getByText("Premium store", { exact: true })).toBeVisible();
+    await expect(dialog.getByText(/invite/)).toHaveText(["2 invites"]);
     await expect(dialog.getByRole("group", { name: "Entry fee" })).toHaveText(
       /^Entry fee\s*\$25\.50$/,
     );
@@ -269,10 +268,26 @@ test.describe("RCQ details", () => {
       ]),
     );
     expect(lines.filter((line) => line === "BEGIN:VEVENT")).toHaveLength(1);
-    // With no fee there is nothing to describe: the Invites are not listed.
-    expect(lines.filter((line) => line.startsWith("DESCRIPTION"))).toEqual([]);
+    // With no fee the description is the Invite count alone.
+    expect(lines.filter((line) => line.startsWith("DESCRIPTION"))).toEqual([
+      "DESCRIPTION:1 invite",
+    ]);
     // The dialog stays open after a download.
     await expect(details(page)).toBeVisible();
+  });
+
+  test("an RCQ with two Invites says so in its calendar entry, after the fee", async ({ page }) => {
+    await openAt(page, "2026-12-08", "./fixture/");
+    const norman = "Norman Cards, Sat, Feb 13, 2027";
+    await venueButton(page, norman).click();
+    const downloading = page.waitForEvent("download");
+    await details(page)
+      .getByRole("button", { name: `Add ${norman} to calendar` })
+      .click();
+    const text = await readFile(await (await downloading).path(), "utf8");
+    expect(text.split("\r\n").filter((line) => line.startsWith("DESCRIPTION"))).toEqual([
+      "DESCRIPTION:Entry fee: $25.50\\n2 invites",
+    ]);
   });
 });
 

@@ -57,6 +57,11 @@ const roundSchema = z
     }
   });
 
+// Never valid; named so the message says where the fact goes instead.
+const noLongerRecorded = z
+  .never({ error: "is no longer recorded; give each RCQ its invites (1 or 2) instead" })
+  .optional();
+
 const venueSchema = z.strictObject({
   id: entryId,
   name: text,
@@ -64,8 +69,7 @@ const venueSchema = z.strictObject({
   state: text,
   address: text,
   timezone: timeZone.default(defaultTimeZone),
-  /** A Premium store: only as the store's Wizards event locator record or the owner states it. */
-  premium: z.boolean().default(false),
+  premium: noLongerRecorded,
 });
 
 /** When an RCQ starts, in the venue's local time: announced (with an end when known), or Time TBA. */
@@ -97,10 +101,10 @@ const listedRcqSchema = z
     venue: entryId,
     format: z.enum(formats),
     fee: fee.optional(),
+    /** The Invites it awards: only as the organiser's post or the owner states them. */
+    invites: z.literal([1, 2], { error: "must be 1 or 2" }).default(1),
     link: webLink.optional(),
-    // Never valid here; named so the message says where the fact goes instead.
-    premium: z.never({ error: "belongs on the venue, not the RCQ" }).optional(),
-    invites: z.never({ error: "is no longer recorded; mark the venue premium instead" }).optional(),
+    premium: noLongerRecorded,
   })
   .superRefine((rcq, context) => {
     if (rcq.endTime === undefined) return;
@@ -118,7 +122,7 @@ const listedRcqSchema = z
       });
     }
   })
-  .transform(({ startTime, endTime, premium: _premium, invites: _invites, ...rest }) => ({
+  .transform(({ startTime, endTime, premium: _premium, ...rest }) => ({
     ...rest,
     time: rcqTime(startTime, endTime),
   }));
@@ -149,8 +153,8 @@ export type Round = z.infer<typeof roundSchema>;
 type Venue = z.infer<typeof venueSchema>;
 /** An RCQ as listed, with its start and end folded into `time`. */
 type ListedRcq = z.infer<typeof listedRcqSchema>;
-/** An RCQ with its venue filled in: `venue` is the venue's name; `premium` marks a Premium store. */
-export type Rcq = ListedRcq & Pick<Venue, "city" | "state" | "address" | "timezone" | "premium">;
+/** An RCQ with its venue filled in: `venue` is the venue's name. */
+export type Rcq = ListedRcq & Pick<Venue, "city" | "state" | "address" | "timezone">;
 export type NationalEvent = z.infer<typeof nationalEventSchema>;
 
 export type Schedule = {
@@ -255,8 +259,8 @@ function resolveVenues(
   for (const rcq of listed) {
     const venue = venues.find((candidate) => candidate.id === rcq.venue);
     if (venue !== undefined) {
-      const { city, state, address, timezone, premium } = venue;
-      resolved.rcqs.push({ ...rcq, venue: venue.name, city, state, address, timezone, premium });
+      const { city, state, address, timezone } = venue;
+      resolved.rcqs.push({ ...rcq, venue: venue.name, city, state, address, timezone });
     } else if (!invalidVenueIds.has(rcq.venue)) {
       resolved.problems.push(`rcq "${rcq.id}": venue "${rcq.venue}" is not a listed venue`);
     }

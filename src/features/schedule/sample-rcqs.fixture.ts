@@ -8,7 +8,7 @@ function sample(
   venue: string,
   city: string,
   format: Rcq["format"],
-  premium: boolean,
+  invites: Rcq["invites"],
 ): Rcq {
   return {
     id,
@@ -21,26 +21,26 @@ function sample(
     state: "OK",
     address: `1 Main St, ${city}, OK`,
     format,
-    premium,
+    invites,
   };
 }
 
 /**
- * Three early in Round 3 (past by mid-January) and four later (upcoming), listed out of order; at
- * Premium stores and not, and in every format.
+ * Three early in Round 3 (past by mid-January) and four later (upcoming), listed out of order;
+ * awarding two Invites and one, and in every format.
  */
 const sampleRcqs: readonly Rcq[] = [
-  sample("sample-later-3", "2027-03-06", "Card Kingdom OKC", "Oklahoma City", "Limited", false),
-  sample("sample-early-1", "2026-12-12", "Tulsa Games", "Tulsa", "Standard", false),
+  sample("sample-later-3", "2027-03-06", "Card Kingdom OKC", "Oklahoma City", "Limited", 1),
+  sample("sample-early-1", "2026-12-12", "Tulsa Games", "Tulsa", "Standard", 1),
   // The one sample with a fee in cents and an event link, for the details.
   {
-    ...sample("sample-later-1", "2027-02-13", "Norman Cards", "Norman", "Pioneer", true),
+    ...sample("sample-later-1", "2027-02-13", "Norman Cards", "Norman", "Pioneer", 2),
     fee: 25.5,
     link: "https://example.com/norman-cards-rcq",
   },
-  sample("sample-early-3", "2027-01-09", "Edmond Dice", "Edmond", "Modern", false),
-  sample("sample-later-2", "2027-02-27", "Moore Hobby", "Moore", "Standard", false),
-  sample("sample-early-2", "2026-12-19", "Stillwater Gaming", "Stillwater", "Limited", true),
+  sample("sample-early-3", "2027-01-09", "Edmond Dice", "Edmond", "Modern", 1),
+  sample("sample-later-2", "2027-02-27", "Moore Hobby", "Moore", "Standard", 1),
+  sample("sample-early-2", "2026-12-19", "Stillwater Gaming", "Stillwater", "Limited", 2),
   // A long venue name, so tests see the table and cards wrap it instead of overflowing.
   sample(
     "sample-later-4",
@@ -48,7 +48,7 @@ const sampleRcqs: readonly Rcq[] = [
     "Hidden Dragon Games & Collectibles of Oklahoma City",
     "Oklahoma City",
     "Team Limited",
-    true,
+    2,
   ),
 ];
 
@@ -87,7 +87,7 @@ function listed(
     address,
     format: "Standard",
     ...(fee === undefined ? {} : { fee }),
-    premium: false,
+    invites: 1,
   };
 }
 
@@ -122,15 +122,15 @@ export const unsettledSchedule: Schedule = {
   rcqs: [
     ...snapshotSchedule.rcqs,
     {
-      ...sample("sample-time-tba", "2026-12-19", "Tulsa Games", "Tulsa", "Limited", false),
+      ...sample("sample-time-tba", "2026-12-19", "Tulsa Games", "Tulsa", "Limited", 1),
       time: { kind: "tba" },
     },
     {
-      ...sample("sample-noon", "2026-12-20", "Edmond Dice", "Edmond", "Limited", false),
+      ...sample("sample-noon", "2026-12-20", "Edmond Dice", "Edmond", "Limited", 1),
       time: { kind: "announced", start: "12:00" },
     },
     {
-      ...sample("sample-date-not-final", "2027-01-09", "Moore Hobby", "Moore", "Standard", false),
+      ...sample("sample-date-not-final", "2027-01-09", "Moore Hobby", "Moore", "Standard", 1),
       time: { kind: "announced", start: "12:00" },
       tentative: true,
     },

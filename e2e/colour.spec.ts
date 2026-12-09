@@ -1,5 +1,5 @@
 import { type Page } from "@playwright/test";
-import { contrast, expect, openAt, rcqCard, test } from "./schedule-page";
+import { contrast, expect, openAt, rcqCard, test, venueButton } from "./schedule-page";
 
 type Painted = { label: string; background: number[]; text: number[]; ratio: number };
 
@@ -53,7 +53,7 @@ function token(page: Page, name: string): Promise<number[]> {
 }
 
 test.describe("colour", () => {
-  test("every format, Premium store and Date not final badge passes 4.5:1, and each has its own colour everywhere", async ({
+  test("every format, 2 invites and Date not final badge passes 4.5:1, and each has its own colour everywhere", async ({
     page,
   }) => {
     await openAt(page, "2027-01-20", "./fixture/");
@@ -61,7 +61,7 @@ test.describe("colour", () => {
     for (const name of [/Future seasons/, /More Spotlight events/]) {
       await page.getByRole("button", { name }).click();
     }
-    const badges = await painted(page, "[data-format], [data-premium]");
+    const badges = await painted(page, "[data-format], [data-invites]");
     expect(badges.length).toBeGreaterThan(10);
     for (const badge of badges) {
       expect(badge.ratio, `${badge.label}: ${badge.ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
@@ -74,26 +74,26 @@ test.describe("colour", () => {
       byFormat.set(badge.label, colours);
     }
     expect([...byFormat.keys()].toSorted()).toEqual([
+      "2 invites",
       "Limited",
       "Modern",
       "Pioneer",
-      "Premium store",
       "Standard",
       "Team Limited",
     ]);
     for (const [label, colours] of byFormat) expect(colours.size, label).toBe(1);
     const distinct = new Set([...byFormat.values()].map((colours) => [...colours][0]));
     expect(distinct.size).toBe(6);
-    // The badges are the theme's: Standard is the secondary purple, Premium store the green.
+    // The badges are the theme's: Standard is the secondary purple, 2 invites the green.
     expect([...(byFormat.get("Standard") ?? [])]).toEqual([
       (await token(page, "--secondary")).join(","),
     ]);
-    expect([...(byFormat.get("Premium store") ?? [])]).toEqual([
+    expect([...(byFormat.get("2 invites") ?? [])]).toEqual([
       (await token(page, "--chart-2")).join(","),
     ]);
     // The Date not final badge, on the page that has one: 4.5:1, in a colour of its own.
     await openAt(page, "2026-12-08", "./fixture/unsettled/");
-    const swept = await painted(page, "[data-format], [data-premium], [data-tentative]");
+    const swept = await painted(page, "[data-format], [data-invites], [data-tentative]");
     const notFinal = swept.filter((badge) => badge.label === "Date not final");
     expect(notFinal.length).toBeGreaterThan(0);
     for (const badge of swept) {
@@ -129,7 +129,7 @@ test.describe("colour", () => {
     await page.evaluate(() => document.documentElement.classList.add("dark"));
     const all = await painted(
       page,
-      "[data-format], [data-premium], [data-testid=rcq-toolbar], [data-testid=national-band]",
+      "[data-format], [data-invites], [data-testid=rcq-toolbar], [data-testid=national-band]",
     );
     expect(all.length).toBeGreaterThan(10);
     for (const one of all) {
@@ -144,6 +144,32 @@ test.describe("colour", () => {
       expect(one.ratio, `${one.label}: ${one.ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  for (const theme of ["light", "dark"]) {
+    test(`the details' Invite badges pass 4.5:1 in the ${theme} theme`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await openAt(page, "2027-01-20", "./fixture/");
+      await page.addStyleTag({
+        content: "*, *::before, *::after { transition: none !important; }",
+      });
+      if (theme === "dark") {
+        await page.evaluate(() => document.documentElement.classList.add("dark"));
+      }
+      for (const [venue, label] of [
+        ["Norman Cards, Sat, Feb 13, 2027", "2 invites"],
+        ["Moore Hobby, Sat, Feb 27, 2027", "1 invite"],
+      ] as const) {
+        await venueButton(page, venue).click();
+        const dialog = page.getByRole("dialog");
+        await expect(dialog.getByText(label, { exact: true })).toBeVisible();
+        const [badge] = await painted(page, "[role=dialog] [data-invites]");
+        expect(badge?.label).toBe(label);
+        expect(badge?.ratio ?? 0, label).toBeGreaterThanOrEqual(4.5);
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+      }
+    });
+  }
 
   test("a selected row is green-tinted, and its checkbox the primary purple", async ({ page }) => {
     await openAt(page, "2026-12-08");

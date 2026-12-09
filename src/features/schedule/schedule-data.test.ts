@@ -60,7 +60,7 @@ describe("the schedule data", () => {
       id: "5oz-knights-2026-12-13",
       state: "OK",
       address: "121 W. Main St., Hinton, OK 73047",
-      premium: false,
+      invites: 1,
       timezone: "America/Chicago",
       time: { kind: "announced", start: "13:00" },
     });
@@ -91,45 +91,27 @@ describe("the schedule data", () => {
       ["round-3", "2027-03-06", "TBA", "Mithril Adventures", "Standard"],
     ]);
     expect(
-      realSchedule.rcqs.map((rcq) => [rcq.id, rcq.fee, rcq.premium, rcq.timezone, rcq.link]),
+      realSchedule.rcqs.map((rcq) => [rcq.id, rcq.fee, rcq.invites, rcq.timezone, rcq.link]),
     ).toEqual([
-      ["2d6-games-2026-12-12", 28, false, "America/Chicago", undefined],
-      ["5oz-knights-2026-12-13", 25, false, "America/Chicago", undefined],
-      ["oinkers-island-2026-12-13", 60, true, "America/Chicago", undefined],
-      ["mana-refuge-2026-12-19", 25, false, "America/Chicago", undefined],
-      ["nevermore-books-2026-12-19", 15, false, "America/Chicago", undefined],
-      [
-        "game-hq-2027-01-09",
-        25,
-        false,
-        "America/Chicago",
-        "https://melee.gg/Tournament/View/517789",
-      ],
-      ["5oz-knights-2027-01-10", 25, false, "America/Chicago", undefined],
-      ["2d6-games-2027-01-16", undefined, false, "America/Chicago", undefined],
-      ["mana-refuge-2027-01-16", 25, false, "America/Chicago", undefined],
-      ["nevermore-books-2027-01-16", 15, false, "America/Chicago", undefined],
-      ["oinkers-island-2027-01-17", undefined, true, "America/Chicago", undefined],
-      [
-        "game-hq-2027-01-30",
-        50,
-        false,
-        "America/Chicago",
-        "https://melee.gg/Tournament/View/517823",
-      ],
-      ["oinkers-island-2027-01-31", 60, true, "America/Chicago", undefined],
-      ["5oz-knights-2027-02-07", 25, false, "America/Chicago", undefined],
-      ["2d6-games-2027-02-13", undefined, false, "America/Chicago", undefined],
-      ["mana-refuge-2027-02-20", 50, false, "America/Chicago", undefined],
-      ["nevermore-books-2027-02-20", 15, false, "America/Chicago", undefined],
-      [
-        "game-hq-2027-02-21",
-        25,
-        false,
-        "America/Chicago",
-        "https://melee.gg/Tournament/View/517834",
-      ],
-      ["mithril-adventures-2027-03-06", undefined, false, "America/Chicago", undefined],
+      ["2d6-games-2026-12-12", 28, 1, "America/Chicago", undefined],
+      ["5oz-knights-2026-12-13", 25, 1, "America/Chicago", undefined],
+      ["oinkers-island-2026-12-13", 60, 2, "America/Chicago", undefined],
+      ["mana-refuge-2026-12-19", 25, 1, "America/Chicago", undefined],
+      ["nevermore-books-2026-12-19", 15, 1, "America/Chicago", undefined],
+      ["game-hq-2027-01-09", 25, 1, "America/Chicago", "https://melee.gg/Tournament/View/517789"],
+      ["5oz-knights-2027-01-10", 25, 1, "America/Chicago", undefined],
+      ["2d6-games-2027-01-16", undefined, 1, "America/Chicago", undefined],
+      ["mana-refuge-2027-01-16", 25, 1, "America/Chicago", undefined],
+      ["nevermore-books-2027-01-16", 15, 1, "America/Chicago", undefined],
+      ["oinkers-island-2027-01-17", undefined, 2, "America/Chicago", undefined],
+      ["game-hq-2027-01-30", 50, 1, "America/Chicago", "https://melee.gg/Tournament/View/517823"],
+      ["oinkers-island-2027-01-31", 60, 2, "America/Chicago", undefined],
+      ["5oz-knights-2027-02-07", 25, 1, "America/Chicago", undefined],
+      ["2d6-games-2027-02-13", undefined, 1, "America/Chicago", undefined],
+      ["mana-refuge-2027-02-20", 50, 1, "America/Chicago", undefined],
+      ["nevermore-books-2027-02-20", 15, 1, "America/Chicago", undefined],
+      ["game-hq-2027-02-21", 25, 1, "America/Chicago", "https://melee.gg/Tournament/View/517834"],
+      ["mithril-adventures-2027-03-06", undefined, 2, "America/Chicago", undefined],
     ]);
   });
 
@@ -149,19 +131,16 @@ describe("the schedule data", () => {
       city: "Okmulgee",
       state: "OK",
       address: "215 W 7th St, Okmulgee, OK 74447",
-      premium: false,
     });
   });
 
-  it("marks DZ Comics and Oinkers Island, and only them, as Premium stores", () => {
-    const premium = new Set(realSchedule.rcqs.filter((rcq) => rcq.premium).map((rcq) => rcq.venue));
-    // DZ Comics has no RCQ listed yet, so its flag is read from the data file.
-    expect(premium).toEqual(new Set(["Oinkers Island"]));
-    const source = readFileSync(new URL("./schedule-data.ts", import.meta.url), "utf8");
-    const flagged = [...source.matchAll(/id: "([a-z0-9-]+)",[^}]*?premium: true/g)].map(
-      (match) => match[1],
-    );
-    expect(flagged).toEqual(["dz-comics", "oinkers-island"]);
+  it("gives two Invites to every Oinkers Island RCQ and Mithril Adventures' 2027-03-06, and only them", () => {
+    expect(realSchedule.rcqs.filter((rcq) => rcq.invites === 2).map((rcq) => rcq.id)).toEqual([
+      "oinkers-island-2026-12-13",
+      "oinkers-island-2027-01-17",
+      "oinkers-island-2027-01-31",
+      "mithril-adventures-2027-03-06",
+    ]);
   });
 
   it("states each venue's address once", () => {
