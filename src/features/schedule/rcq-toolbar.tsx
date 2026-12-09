@@ -121,7 +121,7 @@ export function RcqToolbar({ rcqs, selection }: { rcqs: RcqSchedule; selection: 
             variant="outline"
             className={cn(
               CONTROL,
-              "bg-premium text-premium-foreground hover:bg-premium @max-[27rem]:w-11 @max-[27rem]:px-0",
+              "bg-positive text-positive-foreground hover:bg-positive @max-[27rem]:w-11 @max-[27rem]:px-0",
             )}
             disabled={selected.length === 0}
             onClick={() => downloadCalendar("oklahoma-rcqs.ics", selected.map(rcqEntry))}

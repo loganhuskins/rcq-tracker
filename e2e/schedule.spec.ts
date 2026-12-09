@@ -31,9 +31,8 @@ test.describe("the real schedule on 2026-12-08", () => {
     await expect(shown("Hinton, OK")).toHaveCount(1);
     await expect(page.getByText("No RCQs listed yet")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Past events/ })).toHaveCount(0);
-    // No RCQ names its Invites, and none of these is at a Premium store.
+    // Each of these awards one Invite, which the list never marks.
     await expect(page.getByText(/invites?$/)).toHaveCount(0);
-    await expect(page.getByText("Premium store")).toHaveCount(0);
   });
 
   test("has one h1, then an h2 per section, and no bar above the columns", async ({ page }) => {
@@ -183,26 +182,30 @@ test.describe("the sample fixture", () => {
   });
 
   for (const width of [1280, 390]) {
-    test(`marks only RCQs at Premium stores with a badge at ${width}px`, async ({ page }) => {
+    test(`marks only RCQs with two Invites with a badge at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await openAt(page, "2027-01-20", "./fixture/");
       const rows = rcqCard(page).getByTestId("rcq-row").filter({ visible: true });
       await expect(rows).toHaveCount(4);
-      const premium = (index: number) =>
-        rows.nth(index).getByText("Premium store", { exact: true });
+      const twoInvites = (index: number) => rows.nth(index).getByText("2 invites", { exact: true });
       await expect(rows.nth(0)).toContainText("Norman Cards");
-      await expect(premium(0)).toBeVisible();
+      await expect(twoInvites(0)).toBeVisible();
       await expect(rows.nth(1)).toContainText("Moore Hobby");
-      await expect(premium(1)).toHaveCount(0);
+      await expect(twoInvites(1)).toHaveCount(0);
       await expect(rows.nth(2)).toContainText("Card Kingdom OKC");
-      await expect(premium(2)).toHaveCount(0);
+      await expect(twoInvites(2)).toHaveCount(0);
       await expect(rows.nth(3)).toContainText("Hidden Dragon Games");
-      await expect(premium(3)).toBeVisible();
-      await expect(rcqCard(page).getByText(/invite/)).toHaveCount(0);
+      await expect(twoInvites(3)).toBeVisible();
+      // The list never marks one Invite.
+      await expect(
+        rcqCard(page)
+          .getByText(/invite/)
+          .filter({ visible: true }),
+      ).toHaveCount(2);
     });
   }
 
-  test("the table has no Invites column: the Premium store badge sits under the venue", async ({
+  test("the table has no Invites column: the 2 invites badge sits under the venue", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -214,7 +217,7 @@ test.describe("the sample fixture", () => {
       "Details",
     ]);
     const norman = rcqCard(page).getByRole("cell").filter({ hasText: "Norman Cards" });
-    await expect(norman).toHaveText(/^Norman Cards\s*Norman, OK\s*Premium store$/);
+    await expect(norman).toHaveText(/^Norman Cards\s*Norman, OK\s*2 invites$/);
   });
 
   test("lists the finished RCQs under Past events", async ({ page }) => {

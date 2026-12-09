@@ -310,30 +310,28 @@ describe("venues", () => {
       timezone: "America/Denver",
       format: "Standard",
       fee: 25,
-      premium: false,
+      invites: 1,
     });
   });
 
-  it("marks an RCQ at a premium venue as at a Premium store", () => {
-    const result = parseScheduleData(data({ venue: { premium: true } }));
-    expect(result.ok && result.data.rcqs[0]?.premium).toBe(true);
+  it("gives an RCQ the two Invites it lists", () => {
+    const result = parseScheduleData(data({ rcq: { invites: 2 } }));
+    expect(result.ok && result.data.rcqs[0]?.invites).toBe(2);
   });
 
-  it("rejects a premium flag that is not true or false", () => {
-    const lines = problemsOf(data({ venue: { premium: "yes" } }));
-    expect(lines).toHaveLength(1);
-    expect(lines[0]?.startsWith(`${venueName}: premium `)).toBe(true);
+  it.each([0, 3, 1.5, "2"])("rejects %j Invites: an RCQ awards 1 or 2", (invites) => {
+    expect(problemsOf(data({ rcq: { invites } }))).toEqual([`${rcqName}: invites must be 1 or 2`]);
   });
 
-  it("rejects invites on an RCQ, which the data no longer lists, pointing at the venue", () => {
-    expect(problemsOf(data({ rcq: { invites: 2 } }))).toEqual([
-      `${rcqName}: invites is no longer recorded; mark the venue premium instead`,
+  it("rejects premium on a venue, which the data no longer lists, pointing at invites", () => {
+    expect(problemsOf(data({ venue: { premium: true } }))).toEqual([
+      `${venueName}: premium is no longer recorded; give each RCQ its invites (1 or 2) instead`,
     ]);
   });
 
-  it("rejects premium on an RCQ: it belongs on the venue", () => {
+  it("rejects premium on an RCQ, pointing at invites", () => {
     expect(problemsOf(data({ rcq: { premium: true } }))).toEqual([
-      `${rcqName}: premium belongs on the venue, not the RCQ`,
+      `${rcqName}: premium is no longer recorded; give each RCQ its invites (1 or 2) instead`,
     ]);
   });
 

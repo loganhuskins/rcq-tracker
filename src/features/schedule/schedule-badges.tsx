@@ -36,16 +36,25 @@ export function DateNotFinalBadge() {
   );
 }
 
-/** Marks an RCQ at a Premium store; the caller shows it only for one. */
-export function PremiumBadge() {
+/** The details always state the Invites: "1 invite" plain, "2 invites" as the list marks it. */
+export function InvitesBadge({ invites }: { invites: Rcq["invites"] }) {
+  if (invites === 2) return <TwoInvitesBadge />;
+  return (
+    <Badge variant="outline" data-invites={1} className={cn(BADGE, "bg-card text-foreground")}>
+      1 invite
+    </Badge>
+  );
+}
+
+/** Marks an RCQ with two Invites; the caller shows it only for one. The list never marks one Invite. */
+export function TwoInvitesBadge() {
   return (
     <Badge
       variant="outline"
-      data-premium
-      className={cn(BADGE, "bg-premium text-premium-foreground")}
+      data-invites={2}
+      className={cn(BADGE, "bg-positive text-positive-foreground")}
     >
-      <Star aria-hidden className="fill-current" />
-      Premium store
+      <Star aria-hidden className="fill-current" />2 invites
     </Badge>
   );
 }

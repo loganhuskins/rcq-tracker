@@ -148,7 +148,6 @@ const rawSchedule = {
     },
   ],
   // Each venue once, by id. Address from the store's own site or its Wizards event locator listing.
-  // `premium` from the store's Wizards event locator record (`isPremium`, read 2026-12-08).
   // A venue with no RCQ listed below has hosted or scheduled one (issue #13).
   venues: [
     {
@@ -171,7 +170,6 @@ const rawSchedule = {
       city: "Moore",
       state: "OK",
       address: "625 N Moore Ave, Moore, OK 73160",
-      premium: true,
     },
     {
       id: "mana-refuge",
@@ -193,10 +191,8 @@ const rawSchedule = {
       city: "Broken Arrow",
       state: "OK",
       address: "745 N Aspen Ave, Broken Arrow, OK 74012",
-      premium: true,
     },
-    // Game HQ's and Mithril Adventures' addresses from the owner, 2026-12-09 (issue #25). Neither
-    // is marked premium: no source says so.
+    // Game HQ's and Mithril Adventures' addresses from the owner, 2026-12-09 (issue #25).
     {
       id: "game-hq",
       name: "Game HQ",
@@ -220,6 +216,8 @@ const rawSchedule = {
   // Game HQ's and Mithril Adventures' RCQs from the same post and the owner, 2026-12-09 (issue #25):
   // Game HQ's 2027-02-21 date is not final, and Mithril Adventures' start time and fee are not
   // announced.
+  // Invites from the same post, sent by the owner 2026-12-09 (issue #26): two at every Oinkers
+  // Island RCQ and at Mithril Adventures' 2027-03-06, one everywhere else.
   // How to add one: docs/development/adding-events.md.
   rcqs: [
     {
@@ -248,6 +246,7 @@ const rawSchedule = {
       venue: "oinkers-island",
       format: "Limited",
       fee: 60,
+      invites: 2,
     },
     {
       id: "mana-refuge-2026-12-19",
@@ -319,6 +318,7 @@ const rawSchedule = {
       startTime: "11:00",
       venue: "oinkers-island",
       format: "Standard",
+      invites: 2,
     },
     {
       id: "game-hq-2027-01-30",
@@ -338,6 +338,7 @@ const rawSchedule = {
       venue: "oinkers-island",
       format: "Limited",
       fee: 60,
+      invites: 2,
     },
     {
       id: "5oz-knights-2027-02-07",
@@ -391,6 +392,7 @@ const rawSchedule = {
       date: "2027-03-06",
       venue: "mithril-adventures",
       format: "Standard",
+      invites: 2,
     },
   ],
 };

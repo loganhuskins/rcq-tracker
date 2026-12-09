@@ -18,7 +18,7 @@ import {
   RcqVenue,
   type RowBehaviour,
 } from "./rcq-parts";
-import { DateNotFinalBadge, FormatBadge, PremiumBadge } from "./schedule-badges";
+import { DateNotFinalBadge, FormatBadge, TwoInvitesBadge } from "./schedule-badges";
 import type { Rcq } from "./schedule-schema";
 
 const HEADINGS = ["Date & time", "Venue & city", "Format"];
@@ -92,10 +92,10 @@ export function RcqTable({ rcqs, behaviour }: { rcqs: readonly Rcq[]; behaviour:
               <TableCell className="w-full px-4 py-2.5 whitespace-normal">
                 <RcqVenue rcq={rcq} behaviour={behaviour} />
                 <RcqPlace rcq={rcq} />
-                {/* A property of the venue, so under it rather than in a column of its own. */}
-                {rcq.premium ? (
+                {/* Shown on few RCQs, so under the venue rather than in a mostly empty column. */}
+                {rcq.invites === 2 ? (
                   <div className="mt-1.5">
-                    <PremiumBadge />
+                    <TwoInvitesBadge />
                   </div>
                 ) : null}
               </TableCell>

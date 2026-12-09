@@ -15,7 +15,7 @@ Confirm each fact, and say which ones you could not confirm instead of filling t
 - **Fee, end time, event link**: only when a source states them. Leave an unknown one out.
 - **A required fact you cannot confirm** (date, format, the venue's address): do not add the entry. Tell the owner what is missing and ask.
 - Never guess, and never copy a value from another event at the same venue unless the source says so.
-- **Premium store** (a venue's `premium: true`): only from the store's own Wizards event locator record (its `isPremium` flag) or from the owner. Never infer it from the store's size, its other events or what an RCQ there awards; when unsure, leave it out (it defaults to not premium) and ask. Say in the comment above `venues` when you read it.
+- **Invites** (an RCQ's `invites: 2`): only from the organiser's post (the count it gives for that RCQ) or from the owner. Never infer them from the store, its other RCQs or its Wizards status; when the source gives no count, leave it out (it defaults to 1) and ask. Say in the comment above `rcqs` where the count came from.
 - **Timezone**: Central (`America/Chicago`) unless the venue is elsewhere.
 
 ## An RCQ
@@ -30,7 +30,6 @@ Confirm each fact, and say which ones you could not confirm instead of filling t
      state: "OK",
      address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
      // timezone: "America/Denver", // only when not Central; a canonical IANA name
-     // premium: true, // only when Wizards' event locator (isPremium) or the owner says so
    }
    ```
 
@@ -47,11 +46,12 @@ Confirm each fact, and say which ones you could not confirm instead of filling t
      venue: "mana-refuge",
      format: "Standard", // Standard, Pioneer, Modern, Limited or Team Limited
      // fee: 25, // dollars; leave out when unknown
+     // invites: 2, // only when the organiser's post or the owner says so; leave out for 1
      // link: "https://example.com/event", // only when the event has its own page
    }
    ```
 
-   An RCQ lists no Invite count: the schedule cannot confirm one per event. Sealed and Draft RCQs are entered as `Limited`. The date must fall inside the Round's dates. An id never changes once published, even when the RCQ moves to another date: it is the event's identity in calendars people have already imported.
+   Sealed and Draft RCQs are entered as `Limited`. The date must fall inside the Round's dates. An id never changes once published, even when the RCQ moves to another date: it is the event's identity in calendars people have already imported.
 
 3. To change or cancel an RCQ, edit or delete its entry.
 

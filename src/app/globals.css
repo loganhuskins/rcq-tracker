@@ -82,8 +82,8 @@
   --color-format-limited-foreground: var(--format-limited-foreground);
   --color-format-team-limited: var(--format-team-limited);
   --color-format-team-limited-foreground: var(--format-team-limited-foreground);
-  --color-premium: var(--premium);
-  --color-premium-foreground: var(--premium-foreground);
+  --color-positive: var(--positive);
+  --color-positive-foreground: var(--positive-foreground);
   --color-tentative: var(--tentative);
   --color-tentative-foreground: var(--tentative-foreground);
   --color-selected: var(--selected);
@@ -108,9 +108,9 @@
   --format-limited-foreground: var(--foreground);
   --format-team-limited: color-mix(in oklch, var(--destructive) 35%, var(--background));
   --format-team-limited-foreground: var(--foreground);
-  /* Green is the positive accent: a Premium store, a selected row, the RC band. */
-  --premium: var(--chart-2);
-  --premium-foreground: var(--foreground);
+  /* Green is the positive accent: two Invites, the Export button, a selected row, the RC band. */
+  --positive: var(--chart-2);
+  --positive-foreground: var(--foreground);
   /* A date that is not final: the muted surface (its badge is dashed), never mistaken for a format. */
   --tentative: var(--muted);
   --tentative-foreground: var(--foreground);
@@ -128,7 +128,7 @@
 /* Unused today (there is no dark toggle), but kept coherent: the tokens above follow the dark
    theme's own colours, and the two that stay bright green keep dark text. */
 .dark {
-  --premium-foreground: oklch(0 0 0);
+  --positive-foreground: oklch(0 0 0);
   --rc-band-foreground: oklch(0 0 0);
 }
 
