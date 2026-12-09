@@ -36,7 +36,12 @@ export function LiveSchedule({ schedule, builtAt }: { schedule: Schedule; builtA
     <>
       <div className="wide:grid-cols-12 wide:p-8 mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 p-4 md:p-6">
         <div data-testid="rcq-column" className="wide:col-span-7 flex flex-col gap-6">
-          <RcqSection rcqs={rcqs} behaviour={behaviour} selection={selection} />
+          <RcqSection
+            rcqs={rcqs}
+            relevantRcs={page.relevantRcs}
+            behaviour={behaviour}
+            selection={selection}
+          />
           {rcqs.status === "round" ? (
             <PastEvents rcqs={rcqs.past} selecting={selection.selecting} />
           ) : null}
@@ -47,6 +52,7 @@ export function LiveSchedule({ schedule, builtAt }: { schedule: Schedule; builtA
             kind="rc"
             title="US Regional Championships"
             visible={page.visibleRcs}
+            grouping={page.rcGroups}
             hidden={page.futureRcs}
             hiddenLabel="Future seasons"
             hiddenCount={formatCount(page.futureRcs.length, "RC")}
@@ -56,6 +62,7 @@ export function LiveSchedule({ schedule, builtAt }: { schedule: Schedule; builtA
             kind="spotlight"
             title="Magic Spotlight Series"
             visible={page.nextSpotlight === undefined ? [] : [page.nextSpotlight]}
+            grouping={{ status: "flat" }}
             hidden={page.moreSpotlights}
             hiddenLabel="More Spotlight events"
             hiddenCount={formatCount(page.moreSpotlights.length, "event")}

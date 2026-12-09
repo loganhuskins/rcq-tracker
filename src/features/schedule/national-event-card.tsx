@@ -27,9 +27,19 @@ function calendarEntry(event: NationalEvent, kind: NationalKind): CalendarEntry 
  * two actions sit side by side at the top right and the text flows around and under them, so the
  * card is as tall as its text.
  */
-export function NationalEventCard({ event, kind }: { event: NationalEvent; kind: NationalKind }) {
+export function NationalEventCard({
+  event,
+  kind,
+  level,
+}: {
+  event: NationalEvent;
+  kind: NationalKind;
+  /** Its heading's level: 3 under the section's h2, 4 under a group's h3. */
+  level: 3 | 4;
+}) {
   // A Spotlight is known by its name when it has one.
   const name = kind === "spotlight" ? (event.subtitle ?? event.title) : event.title;
+  const Heading = level === 3 ? "h3" : "h4";
   return (
     <article className="border-border bg-muted flow-root rounded-lg border-2 py-3 pr-3 pl-4">
       <div data-testid="national-actions" className="float-right ml-3 flex gap-2 pb-1">
@@ -47,7 +57,7 @@ export function NationalEventCard({ event, kind }: { event: NationalEvent; kind:
         <CalendarButton label={name} entry={calendarEntry(event, kind)} />
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <h3 className="text-sm font-extrabold">{event.title}</h3>
+        <Heading className="text-sm font-extrabold">{event.title}</Heading>
         {event.format === undefined ? null : <FormatBadge format={event.format} />}
       </div>
       {event.subtitle === undefined ? null : (

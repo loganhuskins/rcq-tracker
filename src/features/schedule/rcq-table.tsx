@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import {
   activateRow,
   isRowSelected,
+  LaterTrigger,
+  type LaterRcqs,
   RcqDate,
   RcqLeading,
   RcqPlace,
@@ -30,8 +32,22 @@ const HEADINGS = ["Date & time", "Venue & city", "Format"];
  */
 const EDGE_COLUMN = "w-15";
 
-/** Upcoming RCQs as a table, from 768px up. */
-export function RcqTable({ rcqs, behaviour }: { rcqs: readonly Rcq[]; behaviour: RowBehaviour }) {
+/** The id of the table's body of later RCQs. */
+const LATER_BODY_ID = "later-rcqs-table";
+
+/**
+ * Upcoming RCQs as a table, from 768px up. The later RCQs are a second body of the same table,
+ * after a row holding their trigger, so their columns are the table's columns.
+ */
+export function RcqTable({
+  rcqs,
+  later,
+  behaviour,
+}: {
+  rcqs: readonly Rcq[];
+  later: LaterRcqs;
+  behaviour: RowBehaviour;
+}) {
   const selecting = behaviour.status === "selecting";
   return (
     <div className="hidden md:block">
@@ -60,57 +76,78 @@ export function RcqTable({ rcqs, behaviour }: { rcqs: readonly Rcq[]; behaviour:
         </TableHeader>
         <TableBody>
           {rcqs.map((rcq) => (
-            <TableRow
-              key={rcq.id}
-              data-testid="rcq-row"
-              onClick={() => activateRow(rcq, behaviour)}
-              className={cn(
-                "border-border/15 hover:bg-muted cursor-pointer",
-                isRowSelected(rcq, behaviour) && "bg-selected hover:bg-selected-hover",
-              )}
-            >
-              {selecting ? (
-                <TableCell className="py-0 pr-0 pl-4">
-                  <RcqLeading rcq={rcq} behaviour={behaviour} />
-                </TableCell>
-              ) : null}
-              <TableCell className="px-4 py-2.5 font-mono text-xs">
-                <div className="font-bold">
-                  <RcqDate rcq={rcq} />
-                </div>
-                <div className="text-muted-foreground">
-                  <RcqTime rcq={rcq} />
-                </div>
-                {/* A property of the date, so under it. */}
-                {rcq.tentative === true ? (
-                  <div className="mt-1.5">
-                    <DateNotFinalBadge />
-                  </div>
-                ) : null}
-              </TableCell>
-              {/* The one cell that wraps, so a long venue name never widens the table. */}
-              <TableCell className="w-full px-4 py-2.5 whitespace-normal">
-                <RcqVenue rcq={rcq} behaviour={behaviour} />
-                <RcqPlace rcq={rcq} />
-                {/* Shown on few RCQs, so under the venue rather than in a mostly empty column. */}
-                {rcq.invites === 2 ? (
-                  <div className="mt-1.5">
-                    <TwoInvitesBadge />
-                  </div>
-                ) : null}
-              </TableCell>
-              <TableCell className="px-4 py-2.5">
-                <FormatBadge format={rcq.format} />
-              </TableCell>
-              {selecting ? null : (
-                <TableCell className="py-0 pr-4 pl-0 text-right">
-                  <RcqTrailing behaviour={behaviour} />
-                </TableCell>
-              )}
-            </TableRow>
+            <RcqRow key={rcq.id} rcq={rcq} behaviour={behaviour} />
           ))}
+          {later.rcqs.length === 0 ? null : (
+            // Not tinted when its trigger is expanded, like the other disclosures' triggers.
+            <TableRow className="border-border/15 hover:bg-transparent has-aria-expanded:bg-transparent">
+              <TableCell colSpan={HEADINGS.length + 1} className="px-4 py-0">
+                <LaterTrigger later={later} controls={LATER_BODY_ID} className="px-0" />
+              </TableCell>
+            </TableRow>
+          )}
         </TableBody>
+        {later.rcqs.length === 0 ? null : (
+          <TableBody id={LATER_BODY_ID} hidden={!later.open} className="border-border/15 border-t">
+            {later.rcqs.map((rcq) => (
+              <RcqRow key={rcq.id} rcq={rcq} behaviour={behaviour} />
+            ))}
+          </TableBody>
+        )}
       </Table>
     </div>
+  );
+}
+
+function RcqRow({ rcq, behaviour }: { rcq: Rcq; behaviour: RowBehaviour }) {
+  const selecting = behaviour.status === "selecting";
+  return (
+    <TableRow
+      data-testid="rcq-row"
+      onClick={() => activateRow(rcq, behaviour)}
+      className={cn(
+        "border-border/15 hover:bg-muted cursor-pointer",
+        isRowSelected(rcq, behaviour) && "bg-selected hover:bg-selected-hover",
+      )}
+    >
+      {selecting ? (
+        <TableCell className="py-0 pr-0 pl-4">
+          <RcqLeading rcq={rcq} behaviour={behaviour} />
+        </TableCell>
+      ) : null}
+      <TableCell className="px-4 py-2.5 font-mono text-xs">
+        <div className="font-bold">
+          <RcqDate rcq={rcq} />
+        </div>
+        <div className="text-muted-foreground">
+          <RcqTime rcq={rcq} />
+        </div>
+        {/* A property of the date, so under it. */}
+        {rcq.tentative === true ? (
+          <div className="mt-1.5">
+            <DateNotFinalBadge />
+          </div>
+        ) : null}
+      </TableCell>
+      {/* The one cell that wraps, so a long venue name never widens the table. */}
+      <TableCell className="w-full px-4 py-2.5 whitespace-normal">
+        <RcqVenue rcq={rcq} behaviour={behaviour} />
+        <RcqPlace rcq={rcq} />
+        {/* Shown on few RCQs, so under the venue rather than in a mostly empty column. */}
+        {rcq.invites === 2 ? (
+          <div className="mt-1.5">
+            <TwoInvitesBadge />
+          </div>
+        ) : null}
+      </TableCell>
+      <TableCell className="px-4 py-2.5">
+        <FormatBadge format={rcq.format} />
+      </TableCell>
+      {selecting ? null : (
+        <TableCell className="py-0 pr-4 pl-0 text-right">
+          <RcqTrailing behaviour={behaviour} />
+        </TableCell>
+      )}
+    </TableRow>
   );
 }

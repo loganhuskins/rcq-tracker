@@ -33,13 +33,16 @@ A US tournament that Invites lead to.
 _Avoid_: Regional, destination
 
 **Relevant RC**:
-An RC that the Displayed round's Invites are for.
+An RC that the Displayed round's Invites are for. The RCQ card names the upcoming ones ("Qualifies for Louisville, KY and Richmond, VA"), and the RC card lists the visible RCs grouped by the Round that feeds them, marking the Displayed round's group "these RCQs".
 
 **Spotlight**:
 A US Magic Spotlight Series event.
 
 **National event**:
 An RC or a Spotlight.
+
+**Later RCQs**:
+The upcoming RCQs after the first 8, listed behind a "Later RCQs" disclosure that is closed until the visitor opens it; selecting events opens it, so every upcoming RCQ is in view.
 
 **Past event**:
 An RCQ of the Displayed round whose local calendar day has ended.

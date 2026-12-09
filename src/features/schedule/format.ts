@@ -47,6 +47,24 @@ export function formatCount(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
+/** "Round 3" from the label "2026–27 · Round 3": the part after the last " · ". */
+export function formatRoundName(label: string): string {
+  return label.split(" · ").at(-1) ?? label;
+}
+
+/**
+ * "Qualifies for Louisville, KY and Richmond, VA": the RCs the listed RCQs lead to. Three or more
+ * are separated by semicolons, since each name already holds a comma. Nothing with no RC.
+ */
+export function formatQualifiesFor(titles: readonly string[]): string | undefined {
+  const last = titles.at(-1);
+  if (last === undefined) return undefined;
+  const rest = titles.slice(0, -1);
+  if (rest.length === 0) return `Qualifies for ${last}`;
+  if (rest.length === 1) return `Qualifies for ${rest.join("")} and ${last}`;
+  return `Qualifies for ${rest.join("; ")}; and ${last}`;
+}
+
 /** "Jan 22–24, 2027", "Jan 30 – Feb 2, 2027", "Dec 30, 2026 – Jan 2, 2027". */
 export function formatDateRange(firstDay: string, lastDay: string): string {
   const first = dateParts(firstDay);

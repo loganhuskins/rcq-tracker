@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { lifecycle } from "./lifecycle";
+import { lifecycle, splitUpcoming } from "./lifecycle";
 import { sampleSchedule } from "./sample-rcqs.fixture";
 import { realSchedule } from "./schedule-data";
 import type { NationalEvent, Rcq, Schedule } from "./schedule-schema";
@@ -175,6 +175,106 @@ describe("RC split", () => {
   });
 });
 
+/** Each group as its Round's id (or "unfed"), whether it is the Displayed round's, and its RCs. */
+function summary(page: ReturnType<typeof lifecycle>) {
+  return page.rcGroups.status === "grouped"
+    ? page.rcGroups.groups.map((group) =>
+        group.kind === "round"
+          ? [group.round.id, group.displayed, ids(group.rcs)]
+          : ["unfed", false, ids(group.rcs)],
+      )
+    : "flat";
+}
+
+/** This many Round 3 RCQs, one a day from 2027-01-01, with ids rcq-1, rcq-2 and so on. */
+function dailyRcqs(count: number): Rcq[] {
+  return Array.from({ length: count }, (_, index) =>
+    rcqAt(`rcq-${index + 1}`, `2027-01-${String(index + 1).padStart(2, "0")}`, { kind: "tba" }),
+  );
+}
+
+describe("RC groups", () => {
+  const now = new Date("2026-12-08T18:00:00Z");
+
+  it("groups the visible RCs under the Round that feeds them, in date order", () => {
+    expect(summary(lifecycle(realSchedule, now))).toEqual([
+      ["round-2", false, ["st-louis", "san-diego"]],
+      ["round-3", true, ["louisville", "richmond"]],
+    ]);
+  });
+
+  it("puts a visible RC that no Round feeds in a last group, whatever its date", () => {
+    const unfed: NationalEvent = {
+      id: "unfed",
+      title: "Unfed, XX",
+      firstDay: "2026-12-20",
+      lastDay: "2026-12-21",
+    };
+    expect(summary(lifecycle(withRound3Feeds(["louisville", "richmond"], [unfed]), now))).toEqual([
+      ["round-2", false, ["st-louis", "san-diego"]],
+      ["round-3", true, ["louisville", "richmond"]],
+      ["unfed", false, ["unfed"]],
+    ]);
+  });
+
+  it("orders the groups by their first RC", () => {
+    const data = withRound3Feeds(["st-louis", "louisville", "richmond"]);
+    const rounds = data.rounds.map((round) =>
+      round.id === "round-2" ? { ...round, feeds: ["san-diego"] } : round,
+    );
+    expect(summary(lifecycle({ ...data, rounds }, now))).toEqual([
+      ["round-3", true, ["st-louis", "louisville", "richmond"]],
+      ["round-2", false, ["san-diego"]],
+    ]);
+  });
+
+  it("drops a group once its RCs are held", () => {
+    expect(summary(lifecycle(realSchedule, new Date("2027-02-08T18:00:00Z")))).toEqual([
+      ["round-3", true, ["louisville", "richmond"]],
+    ]);
+  });
+
+  it("leaves the RCs ungrouped with no Round left", () => {
+    expect(summary(lifecycle(realSchedule, new Date("2027-03-08T06:00:00Z")))).toBe("flat");
+  });
+});
+
+describe("the first upcoming RCQs and the Later RCQs", () => {
+  const upcoming = dailyRcqs;
+
+  it("shows every RCQ and none later with 8 or fewer", () => {
+    expect(splitUpcoming(upcoming(8))).toEqual({ first: upcoming(8), later: [] });
+    expect(splitUpcoming([])).toEqual({ first: [], later: [] });
+  });
+
+  it("shows the first 8 in order and puts the rest later", () => {
+    const { first, later } = splitUpcoming(upcoming(19));
+    expect(ids(first)).toEqual([
+      "rcq-1",
+      "rcq-2",
+      "rcq-3",
+      "rcq-4",
+      "rcq-5",
+      "rcq-6",
+      "rcq-7",
+      "rcq-8",
+    ]);
+    expect(ids(later)).toHaveLength(11);
+    expect(ids(later)[0]).toBe("rcq-9");
+    expect(ids(later).at(-1)).toBe("rcq-19");
+  });
+
+  it("moves a later RCQ up when an earlier one passes", () => {
+    const data: Schedule = { ...realSchedule, rcqs: upcoming(9) };
+    const before = lifecycle(data, new Date("2026-12-31T18:00:00Z")).rcqs;
+    const after = lifecycle(data, new Date("2027-01-02T18:00:00Z")).rcqs;
+    if (before.status !== "round" || after.status !== "round") throw new Error("expected a round");
+    expect(ids(splitUpcoming(before.upcoming).later)).toEqual(["rcq-9"]);
+    expect(splitUpcoming(after.upcoming).later).toEqual([]);
+    expect(ids(splitUpcoming(after.upcoming).first).at(-1)).toBe("rcq-9");
+  });
+});
+
 describe("Upcoming RCQs and Past events", () => {
   const now = new Date("2027-01-20T18:00:00Z");
 
@@ -317,6 +417,7 @@ describe("the sample fixture", () => {
       .filter((file) => readFileSync(join(root, file), "utf8").includes("sample-rcqs.fixture"));
     // The route is built only with E2E_FIXTURE=1 (see `pageExtensions` in next.config.ts).
     expect(importers.toSorted()).toEqual([
+      join("app", "fixture", "long", "page.fixture.tsx"),
       join("app", "fixture", "page.fixture.tsx"),
       join("app", "fixture", "snapshot", "page.fixture.tsx"),
       join("app", "fixture", "unsettled", "page.fixture.tsx"),

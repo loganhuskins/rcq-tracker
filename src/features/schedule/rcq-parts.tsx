@@ -1,7 +1,8 @@
 import { ChevronRight } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { formatDate, formatTime } from "./format";
+import { DisclosureButton } from "./disclosure";
+import { formatCount, formatDate, formatTime } from "./format";
 import { localDateTime } from "./local-time";
 import type { Rcq } from "./schedule-schema";
 
@@ -22,6 +23,40 @@ export type RowBehaviour =
       readonly isSelected: (rcq: Rcq) => boolean;
       readonly onToggle: (rcq: Rcq) => void;
     };
+
+/**
+ * The upcoming RCQs after the first 8, behind "Later RCQs", and whether they show. While selecting
+ * they show and the trigger is held, so Select all never selects an RCQ out of view.
+ */
+export type LaterRcqs = {
+  readonly rcqs: readonly Rcq[];
+  readonly open: boolean;
+  readonly held: boolean;
+  readonly onToggle: () => void;
+};
+
+/** The "Later RCQs" trigger, with its count, for the content with this id. */
+export function LaterTrigger({
+  later,
+  controls,
+  className,
+}: {
+  later: LaterRcqs;
+  controls: string;
+  className: string;
+}) {
+  return (
+    <DisclosureButton
+      label="Later RCQs"
+      count={formatCount(later.rcqs.length, "RCQ")}
+      open={later.open}
+      disabled={later.held}
+      controls={controls}
+      onToggle={later.onToggle}
+      className={className}
+    />
+  );
+}
 
 export function isRowSelected(rcq: Rcq, behaviour: RowBehaviour): boolean {
   return behaviour.status === "selecting" && behaviour.isSelected(rcq);

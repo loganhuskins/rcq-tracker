@@ -13,6 +13,22 @@ export type RcqSchedule =
     }
   | { readonly status: "no-round" };
 
+/** Visible RCs under one heading: those a Round feeds, or those no Round feeds. */
+export type RcGroup =
+  | {
+      readonly kind: "round";
+      readonly round: Round;
+      /** The Round is the Displayed round, so these are the Relevant RCs. */
+      readonly displayed: boolean;
+      readonly rcs: readonly NationalEvent[];
+    }
+  | { readonly kind: "unfed"; readonly rcs: readonly NationalEvent[] };
+
+/** The visible RCs grouped by the Round that feeds them, or as one list with no Round left. */
+export type RcGrouping =
+  | { readonly status: "grouped"; readonly groups: readonly RcGroup[] }
+  | { readonly status: "flat" };
+
 type SchedulePage = {
   readonly rcqs: RcqSchedule;
   /**
@@ -21,6 +37,8 @@ type SchedulePage = {
    * Round left, or no upcoming Relevant RC, only the next upcoming RC.
    */
   readonly visibleRcs: readonly NationalEvent[];
+  /** The visible RCs grouped by Round; flat with no Round left. */
+  readonly rcGroups: RcGrouping;
   /** The upcoming Relevant RCs; empty with no Round left. */
   readonly relevantRcs: readonly NationalEvent[];
   /** Every upcoming RC that is not visible, in date order, under "Future seasons". */
@@ -76,6 +94,45 @@ function splitRcs(
   };
 }
 
+/**
+ * Each visible RC under the Round that feeds it, the groups in the order of their first RC; the
+ * RCs no Round feeds come last, whatever their dates.
+ */
+function groupRcs(
+  visible: readonly NationalEvent[],
+  rounds: readonly Round[],
+  displayed: Round | undefined,
+): RcGrouping {
+  if (displayed === undefined) return { status: "flat" };
+  // A Map keeps the order its keys were first set in: the order of each Round's first RC.
+  const fed = new Map<Round, NationalEvent[]>();
+  const unfed: NationalEvent[] = [];
+  for (const event of visible) {
+    const round = rounds.find((candidate) => candidate.feeds.includes(event.id));
+    if (round === undefined) unfed.push(event);
+    else fed.set(round, [...(fed.get(round) ?? []), event]);
+  }
+  const groups: RcGroup[] = [...fed].map(([round, rcs]) => ({
+    kind: "round",
+    round,
+    displayed: round.id === displayed.id,
+    rcs,
+  }));
+  if (unfed.length > 0) groups.push({ kind: "unfed", rcs: unfed });
+  return { status: "grouped", groups };
+}
+
+/** How many upcoming RCQs show before the rest go behind "Later RCQs". */
+const FIRST_RCQS = 8;
+
+/** The first 8 upcoming RCQs, always shown, and the later ones, shown on request. */
+export function splitUpcoming(upcoming: readonly Rcq[]): {
+  readonly first: readonly Rcq[];
+  readonly later: readonly Rcq[];
+} {
+  return { first: upcoming.slice(0, FIRST_RCQS), later: upcoming.slice(FIRST_RCQS) };
+}
+
 /** Everything the page shows, as a pure function of the data and an instant. */
 export function lifecycle(data: Schedule, now: Date): SchedulePage {
   const today = localDateOf(now, defaultTimeZone);
@@ -83,9 +140,11 @@ export function lifecycle(data: Schedule, now: Date): SchedulePage {
     .filter((round) => round.endDate >= today)
     .toSorted((first, second) => first.endDate.localeCompare(second.endDate))[0];
   const spotlights = upcomingNationalEvents(data.spotlights, today);
+  const rcs = splitRcs(upcomingNationalEvents(data.rcs, today), displayed);
   return {
     rcqs: displayed === undefined ? { status: "no-round" } : splitRcqs(data.rcqs, displayed, now),
-    ...splitRcs(upcomingNationalEvents(data.rcs, today), displayed),
+    ...rcs,
+    rcGroups: groupRcs(rcs.visibleRcs, data.rounds, displayed),
     nextSpotlight: spotlights[0],
     moreSpotlights: spotlights.slice(1),
   };
