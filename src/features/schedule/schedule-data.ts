@@ -3,6 +3,79 @@ import { parseScheduleData, type Schedule } from "./schedule-schema";
 const scgCon = "https://scgcon.starcitygames.com/event/";
 const spotlightLink = "https://magic.gg/spotlight";
 
+// Each venue once, by id. Address from the store's own site or its Wizards event locator listing.
+// A venue with no RCQ listed below has hosted or scheduled one (issue #13).
+const venues = [
+  {
+    id: "5oz-knights",
+    name: "5oz Knights",
+    city: "Hinton",
+    state: "OK",
+    address: "121 W. Main St., Hinton, OK 73047",
+  },
+  {
+    id: "2d6-games",
+    name: "2d6 Games",
+    city: "Tulsa",
+    state: "OK",
+    address: "6939 E 71st St, Tulsa, OK 74133",
+  },
+  {
+    id: "dz-comics",
+    name: "DZ Comics",
+    city: "Moore",
+    state: "OK",
+    address: "625 N Moore Ave, Moore, OK 73160",
+  },
+  {
+    id: "mana-refuge",
+    name: "The Mana Refuge",
+    city: "Lawton",
+    state: "OK",
+    address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
+  },
+  {
+    id: "nevermore-books",
+    name: "Nevermore Books",
+    city: "Grove",
+    state: "OK",
+    address: "6 E 3rd St, Grove, OK 74344",
+  },
+  {
+    id: "oinkers-island",
+    name: "Oinkers Island",
+    city: "Broken Arrow",
+    state: "OK",
+    address: "745 N Aspen Ave, Broken Arrow, OK 74012",
+  },
+  // Game HQ's and Mithril Adventures' addresses from the owner, 2026-12-09 (issue #25).
+  {
+    id: "game-hq",
+    name: "Game HQ",
+    city: "Oklahoma City",
+    state: "OK",
+    address: "9118 S Western Ave, Suite B, Oklahoma City, OK 73139",
+  },
+  {
+    id: "mithril-adventures",
+    name: "Mithril Adventures",
+    city: "Okmulgee",
+    state: "OK",
+    address: "215 W 7th St, Okmulgee, OK 74447",
+  },
+];
+
+/**
+ * An RCQ's listing on the Wizards event locator, which opens it in the search around its venue.
+ * The event id comes from the locator's API; see docs/development/adding-events.md.
+ */
+function locatorLink(venueId: string, eventId: number): string {
+  const venue = venues.find((listed) => listed.id === venueId);
+  if (venue === undefined) throw new Error(`locatorLink: "${venueId}" is not a listed venue`);
+  const query = encodeURIComponent(venue.address).replaceAll("%20", "+");
+  return `https://locator.wizards.com/search?searchType=magic-events&query=${query}&distance=10&eventId=${eventId}&page=1`;
+}
+
 /**
  * Verified 2026-12-08 (see the spec, issue #1). RC and Spotlight dates are convention ranges; an
  * RC or Spotlight with no format, name or venue here has none published.
@@ -147,67 +220,7 @@ const rawSchedule = {
       link: spotlightLink,
     },
   ],
-  // Each venue once, by id. Address from the store's own site or its Wizards event locator listing.
-  // A venue with no RCQ listed below has hosted or scheduled one (issue #13).
-  venues: [
-    {
-      id: "5oz-knights",
-      name: "5oz Knights",
-      city: "Hinton",
-      state: "OK",
-      address: "121 W. Main St., Hinton, OK 73047",
-    },
-    {
-      id: "2d6-games",
-      name: "2d6 Games",
-      city: "Tulsa",
-      state: "OK",
-      address: "6939 E 71st St, Tulsa, OK 74133",
-    },
-    {
-      id: "dz-comics",
-      name: "DZ Comics",
-      city: "Moore",
-      state: "OK",
-      address: "625 N Moore Ave, Moore, OK 73160",
-    },
-    {
-      id: "mana-refuge",
-      name: "The Mana Refuge",
-      city: "Lawton",
-      state: "OK",
-      address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
-    },
-    {
-      id: "nevermore-books",
-      name: "Nevermore Books",
-      city: "Grove",
-      state: "OK",
-      address: "6 E 3rd St, Grove, OK 74344",
-    },
-    {
-      id: "oinkers-island",
-      name: "Oinkers Island",
-      city: "Broken Arrow",
-      state: "OK",
-      address: "745 N Aspen Ave, Broken Arrow, OK 74012",
-    },
-    // Game HQ's and Mithril Adventures' addresses from the owner, 2026-12-09 (issue #25).
-    {
-      id: "game-hq",
-      name: "Game HQ",
-      city: "Oklahoma City",
-      state: "OK",
-      address: "9118 S Western Ave, Suite B, Oklahoma City, OK 73139",
-    },
-    {
-      id: "mithril-adventures",
-      name: "Mithril Adventures",
-      city: "Okmulgee",
-      state: "OK",
-      address: "215 W 7th St, Okmulgee, OK 74447",
-    },
-  ],
+  venues,
   // Source (issue #3): The Mana Refuge from the owner's screenshots of the Wizards event locator;
   // 5oz Knights' address from the store's site; other stores' RCQs from their Wizards event locator
   // listings, read 2026-12-08 (issue #18). 5oz Knights' RCQs and fee, and 2d6 Games' 2027 RCQs, from
@@ -218,6 +231,8 @@ const rawSchedule = {
   // announced.
   // Invites from the same post, sent by the owner 2026-12-09 (issue #26): two at every Oinkers
   // Island RCQ and at Mithril Adventures' 2027-03-06, one everywhere else.
+  // Links: the RCQ's Wizards event locator listing where it has one (event ids read from the
+  // locator's API 2026-12-09, issue #31); Game HQ's are its Melee pages, from the post.
   // How to add one: docs/development/adding-events.md.
   rcqs: [
     {
@@ -228,6 +243,7 @@ const rawSchedule = {
       venue: "2d6-games",
       format: "Standard",
       fee: 28,
+      link: locatorLink("2d6-games", 12427391),
     },
     {
       id: "5oz-knights-2026-12-13",
@@ -237,6 +253,7 @@ const rawSchedule = {
       venue: "5oz-knights",
       format: "Standard",
       fee: 25,
+      link: locatorLink("5oz-knights", 12464394),
     },
     {
       id: "oinkers-island-2026-12-13",
@@ -247,6 +264,7 @@ const rawSchedule = {
       format: "Limited",
       fee: 60,
       invites: 2,
+      link: locatorLink("oinkers-island", 12410186),
     },
     {
       id: "mana-refuge-2026-12-19",
@@ -256,6 +274,7 @@ const rawSchedule = {
       venue: "mana-refuge",
       format: "Standard",
       fee: 25,
+      link: locatorLink("mana-refuge", 12400163),
     },
     {
       id: "nevermore-books-2026-12-19",
@@ -265,6 +284,7 @@ const rawSchedule = {
       venue: "nevermore-books",
       format: "Standard",
       fee: 15,
+      link: locatorLink("nevermore-books", 12321951),
     },
     {
       id: "game-hq-2027-01-09",
@@ -301,6 +321,7 @@ const rawSchedule = {
       venue: "mana-refuge",
       format: "Standard",
       fee: 25,
+      link: locatorLink("mana-refuge", 12400522),
     },
     {
       id: "nevermore-books-2027-01-16",
@@ -310,6 +331,7 @@ const rawSchedule = {
       venue: "nevermore-books",
       format: "Standard",
       fee: 15,
+      link: locatorLink("nevermore-books", 12347297),
     },
     {
       id: "oinkers-island-2027-01-17",
@@ -319,6 +341,7 @@ const rawSchedule = {
       venue: "oinkers-island",
       format: "Standard",
       invites: 2,
+      link: locatorLink("oinkers-island", 12410198),
     },
     {
       id: "game-hq-2027-01-30",
@@ -339,6 +362,7 @@ const rawSchedule = {
       format: "Limited",
       fee: 60,
       invites: 2,
+      link: locatorLink("oinkers-island", 12410187),
     },
     {
       id: "5oz-knights-2027-02-07",
@@ -365,6 +389,7 @@ const rawSchedule = {
       venue: "mana-refuge",
       format: "Limited",
       fee: 50,
+      link: locatorLink("mana-refuge", 12400555),
     },
     {
       id: "nevermore-books-2027-02-20",
@@ -374,6 +399,7 @@ const rawSchedule = {
       venue: "nevermore-books",
       format: "Standard",
       fee: 15,
+      link: locatorLink("nevermore-books", 12347439),
     },
     {
       id: "game-hq-2027-02-21",

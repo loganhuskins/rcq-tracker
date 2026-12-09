@@ -3,6 +3,15 @@ import { describe, expect, it } from "vitest";
 import { realSchedule } from "./schedule-data";
 import type { Rcq } from "./schedule-schema";
 
+/** Where a link leads, shortened: the site and the event's id there. */
+function linkedTo(link: string | undefined): string | undefined {
+  if (link === undefined) return undefined;
+  const melee = /^https:\/\/melee\.gg\/Tournament\/View\/(\d+)$/.exec(link);
+  if (melee !== null) return `melee ${melee[1]}`;
+  const locator = /^https:\/\/locator\.wizards\.com\/search\?.*&eventId=(\d+)&page=1$/.exec(link);
+  return locator === null ? link : `locator ${locator[1]}`;
+}
+
 /** An RCQ's start time, or "TBA". */
 const start = (rcq: Rcq): string => (rcq.time.kind === "announced" ? rcq.time.start : "TBA");
 
@@ -65,7 +74,9 @@ describe("the schedule data", () => {
       time: { kind: "announced", start: "13:00" },
     });
     expect(hinton?.fee).toBe(25);
-    expect(hinton?.link).toBeUndefined();
+    expect(hinton?.link).toBe(
+      "https://locator.wizards.com/search?searchType=magic-events&query=121+W.+Main+St.%2C+Hinton%2C+OK+73047&distance=10&eventId=12464394&page=1",
+    );
 
     expect(
       realSchedule.rcqs.map((rcq) => [rcq.round, rcq.date, start(rcq), rcq.venue, rcq.format]),
@@ -91,26 +102,32 @@ describe("the schedule data", () => {
       ["round-3", "2027-03-06", "TBA", "Mithril Adventures", "Standard"],
     ]);
     expect(
-      realSchedule.rcqs.map((rcq) => [rcq.id, rcq.fee, rcq.invites, rcq.timezone, rcq.link]),
+      realSchedule.rcqs.map((rcq) => [
+        rcq.id,
+        rcq.fee,
+        rcq.invites,
+        rcq.timezone,
+        linkedTo(rcq.link),
+      ]),
     ).toEqual([
-      ["2d6-games-2026-12-12", 28, 1, "America/Chicago", undefined],
-      ["5oz-knights-2026-12-13", 25, 1, "America/Chicago", undefined],
-      ["oinkers-island-2026-12-13", 60, 2, "America/Chicago", undefined],
-      ["mana-refuge-2026-12-19", 25, 1, "America/Chicago", undefined],
-      ["nevermore-books-2026-12-19", 15, 1, "America/Chicago", undefined],
-      ["game-hq-2027-01-09", 25, 1, "America/Chicago", "https://melee.gg/Tournament/View/517789"],
+      ["2d6-games-2026-12-12", 28, 1, "America/Chicago", "locator 12427391"],
+      ["5oz-knights-2026-12-13", 25, 1, "America/Chicago", "locator 12464394"],
+      ["oinkers-island-2026-12-13", 60, 2, "America/Chicago", "locator 12410186"],
+      ["mana-refuge-2026-12-19", 25, 1, "America/Chicago", "locator 12400163"],
+      ["nevermore-books-2026-12-19", 15, 1, "America/Chicago", "locator 12321951"],
+      ["game-hq-2027-01-09", 25, 1, "America/Chicago", "melee 517789"],
       ["5oz-knights-2027-01-10", 25, 1, "America/Chicago", undefined],
       ["2d6-games-2027-01-16", undefined, 1, "America/Chicago", undefined],
-      ["mana-refuge-2027-01-16", 25, 1, "America/Chicago", undefined],
-      ["nevermore-books-2027-01-16", 15, 1, "America/Chicago", undefined],
-      ["oinkers-island-2027-01-17", undefined, 2, "America/Chicago", undefined],
-      ["game-hq-2027-01-30", 50, 1, "America/Chicago", "https://melee.gg/Tournament/View/517823"],
-      ["oinkers-island-2027-01-31", 60, 2, "America/Chicago", undefined],
+      ["mana-refuge-2027-01-16", 25, 1, "America/Chicago", "locator 12400522"],
+      ["nevermore-books-2027-01-16", 15, 1, "America/Chicago", "locator 12347297"],
+      ["oinkers-island-2027-01-17", undefined, 2, "America/Chicago", "locator 12410198"],
+      ["game-hq-2027-01-30", 50, 1, "America/Chicago", "melee 517823"],
+      ["oinkers-island-2027-01-31", 60, 2, "America/Chicago", "locator 12410187"],
       ["5oz-knights-2027-02-07", 25, 1, "America/Chicago", undefined],
       ["2d6-games-2027-02-13", undefined, 1, "America/Chicago", undefined],
-      ["mana-refuge-2027-02-20", 50, 1, "America/Chicago", undefined],
-      ["nevermore-books-2027-02-20", 15, 1, "America/Chicago", undefined],
-      ["game-hq-2027-02-21", 25, 1, "America/Chicago", "https://melee.gg/Tournament/View/517834"],
+      ["mana-refuge-2027-02-20", 50, 1, "America/Chicago", "locator 12400555"],
+      ["nevermore-books-2027-02-20", 15, 1, "America/Chicago", "locator 12347439"],
+      ["game-hq-2027-02-21", 25, 1, "America/Chicago", "melee 517834"],
       ["mithril-adventures-2027-03-06", undefined, 2, "America/Chicago", undefined],
     ]);
   });
