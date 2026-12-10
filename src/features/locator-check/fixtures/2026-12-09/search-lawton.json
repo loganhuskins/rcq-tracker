@@ -1,0 +1,67 @@
+{
+  "page": 0,
+  "pageSize": 100,
+  "totalResults": 4,
+  "results": [
+    {
+      "eventId": 12400163,
+      "organizationId": 23469,
+      "status": "Scheduled",
+      "name": "RCQ | 2026-27 Round 3 RCQ Mana Refuge",
+      "cost": 2500,
+      "currency": "USD",
+      "format": "STANDARD",
+      "startDatetime": "2026-12-19T19:00:00.0000000Z",
+      "timeZone": "America/Chicago",
+      "streetAddress": "1421 NW Great Plains Blvd",
+      "latitude": 34.62415,
+      "longitude": -98.47069,
+      "tags": ["magic:_the_gathering", "standard", "regional_championship_qualifier"]
+    },
+    {
+      "eventId": 12400522,
+      "organizationId": 23469,
+      "status": "Scheduled",
+      "name": "RCQ | 2026-27 Round 3 RCQ Mana Refuge",
+      "cost": 2500,
+      "currency": "USD",
+      "format": "STANDARD",
+      "startDatetime": "2027-01-16T19:00:00.0000000Z",
+      "timeZone": "America/Chicago",
+      "streetAddress": "1421 NW Great Plains Blvd",
+      "latitude": 34.62415,
+      "longitude": -98.47069,
+      "tags": ["magic:_the_gathering", "standard", "regional_championship_qualifier"]
+    },
+    {
+      "eventId": 12400555,
+      "organizationId": 23469,
+      "status": "Scheduled",
+      "name": "RCQ | 2026-27 Round 3 RCQ Mana Refuge",
+      "cost": 5000,
+      "currency": "USD",
+      "format": "SEALED_DECK",
+      "startDatetime": "2027-02-20T18:00:00.0000000Z",
+      "timeZone": "America/Chicago",
+      "streetAddress": "1421 NW Great Plains Blvd",
+      "latitude": 34.62415,
+      "longitude": -98.47069,
+      "tags": ["magic:_the_gathering", "sealed_deck", "regional_championship_qualifier"]
+    },
+    {
+      "eventId": 12464394,
+      "organizationId": 15655,
+      "status": "Scheduled",
+      "name": "RCQ | 2026-27 Round 3 5oz Knights",
+      "cost": 2500,
+      "currency": "USD",
+      "format": "STANDARD",
+      "startDatetime": "2026-12-13T19:00:00.0000000Z",
+      "timeZone": "America/Chicago",
+      "streetAddress": "121 W Main St",
+      "latitude": 35.4710954,
+      "longitude": -98.356476,
+      "tags": ["magic:_the_gathering", "standard", "regional_championship_qualifier"]
+    }
+  ]
+}

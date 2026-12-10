@@ -47,6 +47,12 @@ The upcoming RCQs after the first 8, listed behind a "Later RCQs" disclosure tha
 **Past event**:
 An RCQ of the Displayed round whose local calendar day has ended.
 
+**Listing**:
+An RCQ's entry on the Wizards event locator, which its store writes. An RCQ's link opens its Listing when it has one.
+
+**Locator check**:
+The weekly comparison of Listings against the schedule. It reports what differs as a GitHub issue and never edits the schedule.
+
 ### Template
 
 **Template**:

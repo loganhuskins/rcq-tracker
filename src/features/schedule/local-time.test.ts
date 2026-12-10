@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { instantAt, localDateOf, localDateTime, timeZoneAbbreviation } from "./local-time";
+import {
+  instantAt,
+  localDateOf,
+  localDateTime,
+  localTimeOf,
+  timeZoneAbbreviation,
+} from "./local-time";
 
 describe("localDateTime", () => {
   it("writes the wall time with the zone's UTC offset for that date", () => {
@@ -65,5 +71,13 @@ describe("timeZoneAbbreviation", () => {
 
   it("works for another zone", () => {
     expect(timeZoneAbbreviation("2026-12-19", "13:00", "America/Los_Angeles")).toBe("PST");
+  });
+});
+
+describe("localTimeOf", () => {
+  it("reads the zone's wall clock at an instant, whatever the machine's zone", () => {
+    expect(localTimeOf(new Date("2027-01-17T17:00:00Z"), "America/Chicago")).toBe("11:00");
+    expect(localTimeOf(new Date("2027-07-17T17:30:00Z"), "America/Chicago")).toBe("12:30");
+    expect(localTimeOf(new Date("2027-01-17T06:00:00Z"), "America/Chicago")).toBe("00:00");
   });
 });

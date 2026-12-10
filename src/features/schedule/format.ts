@@ -1,4 +1,4 @@
-import { timeZoneAbbreviation } from "./local-time";
+import { timeZoneAbbreviation } from "./local-time.ts";
 
 /** A calendar date has no zone; format it as UTC so the machine's zone never shifts the day. */
 function dateParts(date: string): { year: string; month: string; day: string; weekday: string } {

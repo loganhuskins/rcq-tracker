@@ -13,13 +13,15 @@ Confirm each fact, and say which ones you could not confirm instead of filling t
 - **A date that is not final** (the source calls it tentative, "TBC" or subject to change): add the RCQ with `tentative: true`, and remove the line once the date is confirmed. Do not use it for a date you merely could not confirm; ask instead.
 - **Venue name and address**: from the store's own site or the Wizards event locator (both are the store's own listing), not from a directory site. A nickname such as "5oz" is not a venue name; find the store.
 - **Fee, end time, event link**: only when a source states them. Leave an unknown one out.
-- **Event link**: the store's registration page (Melee, for example) when the source gives one. Otherwise the RCQ's Wizards event locator listing: find its `eventId` in the locator's public API (`https://api.tabletop.wizards.com/event-reservations-service/events/search?lat=<lat>&lng=<lng>&maxMeters=120000&pageSize=100&page=0&startDate=<ISO>&endDate=<ISO>`; RCQs are named "RCQ | <season> Round <n> …"; match on the store, date and start time) and write `link: locatorLink("<venue id>", <eventId>)`. An RCQ the locator does not list has no link.
+- **Event link**: the store's registration page (Melee, for example) when the source gives one. Otherwise the RCQ's Wizards event locator listing: find its `eventId` in the locator's public API (`https://api.tabletop.wizards.com/event-reservations-service/events/search?lat=<lat>&lng=<lng>&maxMeters=120000&pageSize=100&page=0&startDate=<ISO>&endDate=<ISO>&tag=regional_championship_qualifier`; the `tag` parameter keeps only RCQs; match on the store, date and start time) and write `link: locatorLink("<venue id>", <eventId>)`. An RCQ the locator does not list has no link; the weekly Locator check (`docs/development/locator-check.md`) opens an issue when its Listing appears.
 - **A required fact you cannot confirm** (date, format, the venue's address): do not add the entry. Tell the owner what is missing and ask.
 - Never guess, and never copy a value from another event at the same venue unless the source says so.
 - **Invites** (an RCQ's `invites: 2`): only from the organiser's post (the count it gives for that RCQ) or from the owner. Never infer them from the store, its other RCQs or its Wizards status; when the source gives no count, leave it out (it defaults to 1) and ask. Say in the comment above `rcqs` where the count came from.
 - **Timezone**: Central (`America/Chicago`) unless the venue is elsewhere.
 
 ## An RCQ
+
+The Locator check's issues draft these entries from the locator's Listings. A draft is the locator's claim: confirm it as above before pasting it.
 
 1. If the venue is not in `venues`, add it once:
 
@@ -30,6 +32,7 @@ Confirm each fact, and say which ones you could not confirm instead of filling t
      city: "Lawton",
      state: "OK",
      address: "1421 NW Great Plains Blvd, Lawton, OK 73505",
+     // locatorStoreId: 23469, // the store's `organizationId` in the locator's API, when the locator has the store
      // timezone: "America/Denver", // only when not Central; a canonical IANA name
    }
    ```

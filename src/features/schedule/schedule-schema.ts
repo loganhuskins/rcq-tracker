@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defaultTimeZone } from "./local-time";
+import { defaultTimeZone } from "./local-time.ts";
 
 const formats = ["Standard", "Pioneer", "Modern", "Limited", "Team Limited"] as const;
 
@@ -69,6 +69,8 @@ const venueSchema = z.strictObject({
   state: text,
   address: text,
   timezone: timeZone.default(defaultTimeZone),
+  /** The store's `organizationId` on the Wizards event locator, which the Locator check matches Listings by. */
+  locatorStoreId: z.int().positive().optional(),
   premium: noLongerRecorded,
 });
 
@@ -150,9 +152,9 @@ const nationalEventSchema = z
   });
 
 export type Round = z.infer<typeof roundSchema>;
-type Venue = z.infer<typeof venueSchema>;
+export type Venue = z.infer<typeof venueSchema>;
 /** An RCQ as listed, with its start and end folded into `time`. */
-type ListedRcq = z.infer<typeof listedRcqSchema>;
+export type ListedRcq = z.infer<typeof listedRcqSchema>;
 /** An RCQ with its venue filled in: `venue` is the venue's name. */
 export type Rcq = ListedRcq & Pick<Venue, "city" | "state" | "address" | "timezone">;
 export type NationalEvent = z.infer<typeof nationalEventSchema>;
@@ -164,8 +166,17 @@ export type Schedule = {
   readonly rcqs: readonly Rcq[];
 };
 
+/**
+ * The schedule as the data file lists it: each venue once, and each RCQ naming its venue by id.
+ * The Locator check reads it; the page reads `Schedule`.
+ */
+export type ScheduleEntries = Omit<Schedule, "rcqs"> & {
+  readonly venues: readonly Venue[];
+  readonly rcqs: readonly ListedRcq[];
+};
+
 type ParseResult =
-  | { readonly ok: true; readonly data: Schedule }
+  | { readonly ok: true; readonly data: Schedule; readonly entries: ScheduleEntries }
   | { readonly ok: false; readonly message: string };
 
 const rawScheduleSchema = z.object({
@@ -213,10 +224,7 @@ function parseEntries<Output>(
   return result;
 }
 
-/** The schedule before venues are filled in, so an RCQ with a bad venue is still checked. */
-type Listing = Omit<Schedule, "rcqs"> & { readonly rcqs: readonly ListedRcq[] };
-
-function duplicateIdProblems(data: Listing): string[] {
+function duplicateIdProblems(data: ScheduleEntries): string[] {
   const problems: string[] = [];
   const roundIds = new Set<string>();
   for (const round of data.rounds) {
@@ -268,7 +276,7 @@ function resolveVenues(
   return resolved;
 }
 
-function rcqRoundProblems(data: Listing, invalidRoundIds: Set<string>): string[] {
+function rcqRoundProblems(data: ScheduleEntries, invalidRoundIds: Set<string>): string[] {
   const problems: string[] = [];
   for (const rcq of data.rcqs) {
     const round = data.rounds.find((candidate) => candidate.id === rcq.round);
@@ -323,7 +331,8 @@ export function parseScheduleData(raw: unknown): ParseResult {
     spotlights: spotlights.values,
     rcqs: resolved.rcqs,
   };
-  const listing: Listing = { ...data, rcqs: rcqs.values };
+  // Checked as listed, so an RCQ with a bad venue still has its id and Round checked.
+  const entries: ScheduleEntries = { ...data, venues: venues.values, rcqs: rcqs.values };
   const problems = [
     ...rounds.problems,
     ...rcs.problems,
@@ -331,9 +340,11 @@ export function parseScheduleData(raw: unknown): ParseResult {
     ...venues.problems,
     ...rcqs.problems,
     ...resolved.problems,
-    ...duplicateIdProblems(listing),
-    ...rcqRoundProblems(listing, rounds.invalidIds),
+    ...duplicateIdProblems(entries),
+    ...rcqRoundProblems(entries, rounds.invalidIds),
     ...feedProblems(data, rcs.invalidIds),
   ];
-  return problems.length === 0 ? { ok: true, data } : { ok: false, message: problems.join("\n") };
+  return problems.length === 0
+    ? { ok: true, data, entries }
+    : { ok: false, message: problems.join("\n") };
 }

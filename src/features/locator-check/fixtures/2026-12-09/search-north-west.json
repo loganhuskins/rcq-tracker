@@ -1,0 +1,22 @@
+{
+  "page": 0,
+  "pageSize": 100,
+  "totalResults": 1,
+  "results": [
+    {
+      "eventId": 12464394,
+      "organizationId": 15655,
+      "status": "Scheduled",
+      "name": "RCQ | 2026-27 Round 3 5oz Knights",
+      "cost": 2500,
+      "currency": "USD",
+      "format": "STANDARD",
+      "startDatetime": "2026-12-13T19:00:00.0000000Z",
+      "timeZone": "America/Chicago",
+      "streetAddress": "121 W Main St",
+      "latitude": 35.4710954,
+      "longitude": -98.356476,
+      "tags": ["magic:_the_gathering", "standard", "regional_championship_qualifier"]
+    }
+  ]
+}

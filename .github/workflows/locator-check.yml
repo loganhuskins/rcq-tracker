@@ -1,0 +1,58 @@
+name: Locator check
+
+# Compares the Wizards event locator's RCQ Listings with the schedule and reports what differs as
+# an issue. It never edits the schedule. See docs/development/locator-check.md.
+# GitHub disables a scheduled workflow after 60 days without repository activity; re-enable it
+# under Actions when that happens.
+on:
+  schedule:
+    # Mondays at 13:00 UTC.
+    - cron: "0 13 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: locator-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  locator-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Created when missing and left alone otherwise, so a colour changed by hand stays.
+      - name: Create the check's labels if missing
+        run: |
+          while IFS='|' read -r name color description; do
+            gh label create "$name" --color "$color" --description "$description" < /dev/null || true
+          done <<'EOF_LABELS'
+          locator-check|5319E7|Findings of the weekly Locator check
+          locator-check-failing|B60205|The weekly Locator check could not run
+          EOF_LABELS
+
+      # Prints the findings, or "no findings", into the run summary too. A failed check opens its
+      # own issue and then fails this step.
+      # `shell: bash` turns on pipefail, so the check's exit code is the step's, not tee's.
+      - name: Compare the locator with the schedule
+        shell: bash
+        run: |
+          pnpm --silent locator:check --report \
+            --run-link "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
