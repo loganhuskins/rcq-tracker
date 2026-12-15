@@ -5,7 +5,7 @@ const spotlightLink = "https://magic.gg/spotlight";
 
 // Each venue once, by id. Address from the store's own site or its Wizards event locator listing.
 // `locatorStoreId` is the store's `organizationId` on the locator. Sources: the Dec 9 API
-// read (issue #33) and the Dec 15 locator report for Mithril Adventures (issue #35).
+// read (issue #33) and the Dec 15 locator report for DZ Comics and Mithril Adventures (issue #35).
 // A venue with no RCQ listed below has hosted or scheduled one (issue #13).
 const venues = [
   {
@@ -26,10 +26,11 @@ const venues = [
   },
   {
     id: "dz-comics",
-    name: "DZ Comics",
+    name: "DZ Arena",
     city: "Moore",
     state: "OK",
-    address: "625 N Moore Ave, Moore, OK 73160",
+    address: "700 City Avenue, Moore, OK 73160",
+    locatorStoreId: 6009,
   },
   {
     id: "mana-refuge",
@@ -241,6 +242,8 @@ const rawSchedule = {
   // Island RCQ and at Mithril Adventures' 2027-03-06, one everywhere else.
   // Links: the RCQ's Wizards event locator listing where it has one (event ids read from the
   // locator's API 2026-12-09, issue #31); Game HQ's are its Melee pages, from the post.
+  // Five additional DZ and Mithril RCQs are from the Dec 15 Wizards locator report (issue #35).
+  // The owner confirmed DZ Arena, whose address is on the venue's own site.
   // How to add one: docs/development/adding-events.md.
   rcqs: [
     {
@@ -293,6 +296,36 @@ const rawSchedule = {
       format: "Standard",
       fee: 15,
       link: locatorLink("nevermore-books", 12321951),
+    },
+    {
+      id: "dz-comics-2027-01-02",
+      round: "round-3",
+      date: "2027-01-02",
+      startTime: "10:00",
+      venue: "dz-comics",
+      format: "Standard",
+      fee: 25,
+      link: locatorLink("dz-comics", 12479159),
+    },
+    {
+      id: "mithril-adventures-2027-01-02",
+      round: "round-3",
+      date: "2027-01-02",
+      startTime: "12:00",
+      venue: "mithril-adventures",
+      format: "Standard",
+      fee: 35,
+      link: locatorLink("mithril-adventures", 12487729),
+    },
+    {
+      id: "dz-comics-2027-01-03",
+      round: "round-3",
+      date: "2027-01-03",
+      startTime: "12:00",
+      venue: "dz-comics",
+      format: "Limited",
+      fee: 50,
+      link: locatorLink("dz-comics", 12479335),
     },
     {
       id: "game-hq-2027-01-09",
@@ -382,6 +415,16 @@ const rawSchedule = {
       fee: 25,
     },
     {
+      id: "dz-comics-2027-02-13",
+      round: "round-3",
+      date: "2027-02-13",
+      startTime: "10:00",
+      venue: "dz-comics",
+      format: "Standard",
+      fee: 25,
+      link: locatorLink("dz-comics", 12479387),
+    },
+    {
       id: "2d6-games-2027-02-13",
       round: "round-3",
       date: "2027-02-13",
@@ -408,6 +451,16 @@ const rawSchedule = {
       format: "Standard",
       fee: 15,
       link: locatorLink("nevermore-books", 12347439),
+    },
+    {
+      id: "mithril-adventures-2027-02-20",
+      round: "round-3",
+      date: "2027-02-20",
+      startTime: "12:00",
+      venue: "mithril-adventures",
+      format: "Standard",
+      fee: 35,
+      link: locatorLink("mithril-adventures", 12487730),
     },
     {
       id: "game-hq-2027-02-21",

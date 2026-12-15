@@ -63,7 +63,7 @@ describe("the schedule data", () => {
     ]);
   });
 
-  it("lists Hinton's 5oz Knights and the nineteen Round 3 RCQs", () => {
+  it("lists Hinton's 5oz Knights and the 24 Round 3 RCQs", () => {
     const hinton = realSchedule.rcqs.find((rcq) => rcq.city === "Hinton");
     expect(hinton).toMatchObject({
       id: "5oz-knights-2026-12-13",
@@ -86,6 +86,9 @@ describe("the schedule data", () => {
       ["round-3", "2026-12-13", "10:00", "Oinkers Island", "Limited"],
       ["round-3", "2026-12-19", "13:00", "The Mana Refuge", "Standard"],
       ["round-3", "2026-12-19", "12:00", "Nevermore Books", "Standard"],
+      ["round-3", "2027-01-02", "10:00", "DZ Arena", "Standard"],
+      ["round-3", "2027-01-02", "12:00", "Mithril Adventures", "Standard"],
+      ["round-3", "2027-01-03", "12:00", "DZ Arena", "Limited"],
       ["round-3", "2027-01-09", "12:00", "Game HQ", "Standard"],
       ["round-3", "2027-01-10", "13:00", "5oz Knights", "Standard"],
       ["round-3", "2027-01-16", "10:30", "2d6 Games", "Standard"],
@@ -95,9 +98,11 @@ describe("the schedule data", () => {
       ["round-3", "2027-01-30", "15:00", "Game HQ", "Limited"],
       ["round-3", "2027-01-31", "10:00", "Oinkers Island", "Limited"],
       ["round-3", "2027-02-07", "13:00", "5oz Knights", "Standard"],
+      ["round-3", "2027-02-13", "10:00", "DZ Arena", "Standard"],
       ["round-3", "2027-02-13", "10:30", "2d6 Games", "Standard"],
       ["round-3", "2027-02-20", "12:00", "The Mana Refuge", "Limited"],
       ["round-3", "2027-02-20", "12:00", "Nevermore Books", "Standard"],
+      ["round-3", "2027-02-20", "12:00", "Mithril Adventures", "Standard"],
       ["round-3", "2027-02-21", "12:00", "Game HQ", "Standard"],
       ["round-3", "2027-03-06", "TBA", "Mithril Adventures", "Standard"],
     ]);
@@ -115,6 +120,9 @@ describe("the schedule data", () => {
       ["oinkers-island-2026-12-13", 60, 2, "America/Chicago", "locator 12410186"],
       ["mana-refuge-2026-12-19", 25, 1, "America/Chicago", "locator 12400163"],
       ["nevermore-books-2026-12-19", 15, 1, "America/Chicago", "locator 12321951"],
+      ["dz-comics-2027-01-02", 25, 1, "America/Chicago", "locator 12479159"],
+      ["mithril-adventures-2027-01-02", 35, 1, "America/Chicago", "locator 12487729"],
+      ["dz-comics-2027-01-03", 50, 1, "America/Chicago", "locator 12479335"],
       ["game-hq-2027-01-09", 25, 1, "America/Chicago", "melee 517789"],
       ["5oz-knights-2027-01-10", 25, 1, "America/Chicago", undefined],
       ["2d6-games-2027-01-16", undefined, 1, "America/Chicago", undefined],
@@ -124,9 +132,11 @@ describe("the schedule data", () => {
       ["game-hq-2027-01-30", 50, 1, "America/Chicago", "melee 517823"],
       ["oinkers-island-2027-01-31", 60, 2, "America/Chicago", "locator 12410187"],
       ["5oz-knights-2027-02-07", 25, 1, "America/Chicago", undefined],
+      ["dz-comics-2027-02-13", 25, 1, "America/Chicago", "locator 12479387"],
       ["2d6-games-2027-02-13", undefined, 1, "America/Chicago", undefined],
       ["mana-refuge-2027-02-20", 50, 1, "America/Chicago", "locator 12400555"],
       ["nevermore-books-2027-02-20", 15, 1, "America/Chicago", "locator 12347439"],
+      ["mithril-adventures-2027-02-20", 35, 1, "America/Chicago", "locator 12487730"],
       ["game-hq-2027-02-21", 25, 1, "America/Chicago", "melee 517834"],
       ["mithril-adventures-2027-03-06", undefined, 2, "America/Chicago", undefined],
     ]);
@@ -138,7 +148,12 @@ describe("the schedule data", () => {
     ]);
   });
 
-  it("lists Game HQ and Mithril Adventures at the owner's addresses", () => {
+  it("lists DZ Arena, Game HQ and Mithril Adventures at their confirmed addresses", () => {
+    expect(firstAt("DZ Arena")).toMatchObject({
+      city: "Moore",
+      state: "OK",
+      address: "700 City Avenue, Moore, OK 73160",
+    });
     expect(firstAt("Game HQ")).toMatchObject({
       city: "Oklahoma City",
       state: "OK",
