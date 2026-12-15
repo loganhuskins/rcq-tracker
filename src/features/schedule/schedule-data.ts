@@ -4,8 +4,8 @@ const scgCon = "https://scgcon.starcitygames.com/event/";
 const spotlightLink = "https://magic.gg/spotlight";
 
 // Each venue once, by id. Address from the store's own site or its Wizards event locator listing.
-// `locatorStoreId` is the store's `organizationId` on the locator (read from its API 2026-12-09,
-// issue #33); DZ Comics, Game HQ and Mithril Adventures have none yet.
+// `locatorStoreId` is the store's `organizationId` on the locator. Sources: the Dec 9 API
+// read (issue #33) and the Dec 15 locator report for Mithril Adventures (issue #35).
 // A venue with no RCQ listed below has hosted or scheduled one (issue #13).
 const venues = [
   {
@@ -69,6 +69,7 @@ const venues = [
     city: "Okmulgee",
     state: "OK",
     address: "215 W 7th St, Okmulgee, OK 74447",
+    locatorStoreId: 16691,
   },
 ];
 
